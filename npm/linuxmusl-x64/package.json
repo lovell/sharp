@@ -30,7 +30,7 @@
     "./package": "./package.json"
   },
   "engines": {
-    "node": ">=22.14.0"
+    "node": "^22.21.0 || ^24.9.0 || >= 26"
   },
   "config": {
     "musl": ">=1.2.5"
