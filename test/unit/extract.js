@@ -65,7 +65,7 @@ suite('Partial image extraction', () => {
 
   test('TIFF', async (t) => {
     t.plan(3);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .extract({ left: 34, top: 63, width: 341, height: 529 })
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(341, info.width);

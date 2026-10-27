@@ -15,7 +15,7 @@ const getPath = (filename) => path.join(__dirname, filename);
 // Generates a 64-bit-as-binary-string image fingerprint
 // Based on the dHash gradient method - see http://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html
 async function fingerprint (image) {
-  return sharp(image)
+  return sharp(image, { loaders: sharp.loaders.local })
     .flatten('gray')
     .grayscale()
     .normalise()

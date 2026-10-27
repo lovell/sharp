@@ -839,3 +839,9 @@ const { signal } = new AbortController();
 sharp().toFile('output.jpg', { signal });
 sharp().toBuffer({ signal });
 sharp().toUint8Array({ signal });
+
+sharp.loaders.trusted.includes('jpeg');
+sharp({ loaders: ['jpeg'] });
+sharp({ loaders: [...sharp.loaders.trusted, 'jxl'] });
+// @ts-expect-error
+sharp({ loaders: ['invalid'] });

@@ -114,7 +114,7 @@ suite('Resize fit=contain', () => {
 
   test('TIFF in LAB colourspace onto RGBA background', async (t) => {
     t.plan(6);
-    const { data, info } = await sharp(fixtures.inputTiffCielab)
+    const { data, info } = await sharp(fixtures.inputTiffCielab, { loaders: ['tiff'] })
       .resize(64, 128, {
         fit: 'contain',
         background: { r: 255, g: 102, b: 0, alpha: 0.5 }
@@ -776,7 +776,7 @@ suite('Resize fit=contain', () => {
       .tiff({ compression: 'deflate' })
       .toBuffer();
 
-    const options = { limitInputChannels: 8 };
+    const options = { limitInputChannels: 8, loaders: ['tiff'] };
     const data = await sharp(multipleAlphaChannels, options)
       .resize({
         width: 8,

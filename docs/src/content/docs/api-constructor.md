@@ -40,6 +40,7 @@ where the overall height is the `pageHeight` multiplied by the number of `pages`
 | [options.limitInputWidth] | <code>number</code> \| <code>boolean</code> | <code>16383</code> | Do not process input images where the width exceeds this limit. Zero or false to remove limit, true to use default limit of 16383. |
 | [options.limitInputHeight] | <code>number</code> \| <code>boolean</code> | <code>16383</code> | Do not process input images where the height exceeds this limit. Zero or false to remove limit, true to use default limit of 16383. |
 | [options.limitInputChannels] | <code>number</code> \| <code>boolean</code> | <code>5</code> | Do not process input images where the number of channels exceeds this limit. Assumes image metadata can be trusted.  An integral Number of channels, zero or false to remove limit, true to use default limit of 5. |
+| [options.loaders] | <code>Array.&lt;string&gt;</code> | <code>sharp.loaders.trusted</code> | Array of trusted input image loaders, defaults to `sharp.loaders.trusted`, currently JPEG, PNG, WebP, GIF and HEIF (AVIF). |
 | [options.unlimited] | <code>boolean</code> | <code>false</code> | Set this to `true` to remove safety features that help prevent memory exhaustion (JPEG, PNG, SVG, HEIF, TIFF). |
 | [options.autoOrient] | <code>boolean</code> | <code>false</code> | Set this to `true` to rotate/flip the image to match EXIF `Orientation`, if any. |
 | [options.sequentialRead] | <code>boolean</code> | <code>true</code> | Set this to `false` to use random access rather than sequential read. Some operations will do this automatically. |
@@ -134,6 +135,13 @@ body.pipeThrough(transformer).pipeTo(writable);
 ```
 **Example**  
 ```js
+// Allow use of JPEG-XL and SVG input in addition to existing trusted loaders
+const data = await sharp(input, {
+  loaders: [...sharp.loaders.trusted, 'jxl', 'svg']
+}).toBuffer();
+```
+**Example**  
+```js
 // Create a blank 300x200 PNG image of semi-translucent red pixels
 sharp({
   create: {
@@ -221,6 +229,26 @@ const images = ['😀', '😛'].map(text => ({
   text: { text, width: 64, height: 64, channels: 4, rgba: true }
 }));
 await sharp(images, { join: { animated: true } }).toFile('out.gif');
+```
+
+
+## loaders
+> loaders
+
+Predefined lists of image loaders, categorised into:
+- trusted: loaders considered safe to use with untrusted input
+- local: common loaders included in prebuilt binaries
+- global: additional loaders that require a globally-installed libvips
+
+
+**Example**  
+```js
+sharp(input, { loaders: sharp.loaders.trusted });
+```
+**Example**  
+```js
+const allLoaders = [...sharp.loaders.local, ...sharp.loaders.global];
+sharp(input, { loaders: allLoaders });
 ```
 
 

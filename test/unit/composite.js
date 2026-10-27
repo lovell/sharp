@@ -278,6 +278,7 @@ suite('composite', () => {
       .resize(300, 300)
       .composite([{
         input: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect x="0" y="0" width="250" height="250" rx="50" ry="50"/></svg>'),
+        loaders: ['svg'],
         blend: 'dest-in',
         cutout: true
       }])

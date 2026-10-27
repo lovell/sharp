@@ -182,7 +182,7 @@ suite('Resize dimensions', () => {
 
   test('TIFF embed known to cause rounding errors', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(240, 320, { fit: sharp.fit.contain })
       .jpeg()
       .toBuffer({ resolveWithObject: true });
@@ -194,7 +194,7 @@ suite('Resize dimensions', () => {
 
   test('TIFF known to cause rounding errors', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(240, 320)
       .jpeg()
       .toBuffer({ resolveWithObject: true });
@@ -206,7 +206,7 @@ suite('Resize dimensions', () => {
 
   test('fit=inside, portrait', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(320, 320, { fit: sharp.fit.inside })
       .jpeg()
       .toBuffer({ resolveWithObject: true });
@@ -218,7 +218,7 @@ suite('Resize dimensions', () => {
 
   test('fit=outside, portrait', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(320, 320, { fit: sharp.fit.outside })
       .jpeg()
       .toBuffer({ resolveWithObject: true });
@@ -555,7 +555,7 @@ suite('Resize dimensions', () => {
 
   test('nearest upsampling with integral factor', async (t) => {
     t.plan(2);
-    const { info } = await sharp(fixtures.inputTiff8BitDepth)
+    const { info } = await sharp(fixtures.inputTiff8BitDepth, { loaders: ['tiff'] })
       .resize(210, 210, { kernel: 'nearest' })
       .png()
       .toBuffer({ resolveWithObject: true });

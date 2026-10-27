@@ -82,6 +82,7 @@ const roundedCornerResizer =
     .resize(200, 200)
     .composite([{
       input: roundedCorners,
+      loaders: ['svg'],
       blend: 'dest-in'
     }])
     .png();

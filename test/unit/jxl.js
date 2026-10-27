@@ -9,6 +9,7 @@ const sharp = require('../../');
 const fixtures = require('../fixtures');
 
 const effort = 1;
+const loaders = ['jxl'];
 
 suite('JXL', () => {
   test('encode RGB to memory', async (t) => {
@@ -25,7 +26,7 @@ suite('JXL', () => {
     t.assert.strictEqual(info.premultiplied, false);
     t.assert.strictEqual(info.hasAlpha, false);
 
-    const metadata = await sharp(data).metadata();
+    const metadata = await sharp(data, { loaders }).metadata();
     t.assert.strictEqual(metadata.format, 'jxl');
     t.assert.strictEqual(metadata.width, 2725);
     t.assert.strictEqual(metadata.height, 2225);
@@ -54,7 +55,7 @@ suite('JXL', () => {
     t.assert.strictEqual(info.premultiplied, false);
     t.assert.strictEqual(info.hasAlpha, false);
 
-    const metadata = await sharp(outputFile).metadata();
+    const metadata = await sharp(outputFile, { loaders }).metadata();
     t.assert.strictEqual(metadata.format, 'jxl');
     t.assert.strictEqual(metadata.width, 2725);
     t.assert.strictEqual(metadata.height, 2225);
@@ -77,7 +78,7 @@ suite('JXL', () => {
       .jxl({ effort, bitdepth: 10 })
       .toBuffer();
 
-    const metadata = await sharp(data).metadata();
+    const metadata = await sharp(data, { loaders }).metadata();
     t.assert.strictEqual(metadata.format, 'jxl');
     t.assert.strictEqual(metadata.depth, 'ushort');
     t.assert.strictEqual(metadata.bitsPerSample, 10);
@@ -110,7 +111,7 @@ suite('JXL', () => {
     t.assert.strictEqual(info.premultiplied, false);
     t.assert.strictEqual(info.hasAlpha, true);
 
-    const metadata = await sharp(data).metadata();
+    const metadata = await sharp(data, { loaders }).metadata();
     t.assert.strictEqual(metadata.format, 'jxl');
     t.assert.strictEqual(metadata.width, 2725);
     t.assert.strictEqual(metadata.height, 2225);
@@ -139,7 +140,7 @@ suite('JXL', () => {
     t.assert.strictEqual(info.premultiplied, false);
     t.assert.strictEqual(info.hasAlpha, true);
 
-    const metadata = await sharp(outputFile).metadata();
+    const metadata = await sharp(outputFile, { loaders }).metadata();
     t.assert.strictEqual(metadata.format, 'jxl');
     t.assert.strictEqual(metadata.width, 2725);
     t.assert.strictEqual(metadata.height, 2225);
@@ -323,7 +324,7 @@ suite('JXL', () => {
   suite('animated', () => {
     test('should read animated image', async (t) => {
       t.plan(5);
-      const { format, pages, pageHeight, loop, delay } = await sharp(fixtures.inputJxlAnimated, { pages: -1 }).metadata();
+      const { format, pages, pageHeight, loop, delay } = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders }).metadata();
       t.assert.strictEqual(format, 'jxl');
       t.assert.strictEqual(pages, 30);
       t.assert.strictEqual(pageHeight, 80);
@@ -332,59 +333,59 @@ suite('JXL', () => {
     });
     test('should repeat a single delay for all frames', async (t) => {
       t.plan(1);
-      const data = await sharp(fixtures.inputJxlAnimated, { pages: -1 })
+      const data = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders })
         .jxl({ delay: 100 })
         .toBuffer();
-      const updated = await sharp(data, { pages: -1 }).metadata();
+      const updated = await sharp(data, { animated: true, loaders }).metadata();
 
       t.assert.deepStrictEqual(updated.delay, Array(updated.pages).fill(100));
     });
     test('should limit animation loop', async (t) => {
       t.plan(1);
-      const data = await sharp(fixtures.inputJxlAnimated, { pages: -1 })
+      const data = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders })
         .jxl({ loop: 3 })
         .toBuffer();
-      const updated = await sharp(data, { pages: -1 }).metadata();
+      const updated = await sharp(data, { animated: true, loaders }).metadata();
 
       t.assert.strictEqual(updated.loop, 3);
     });
     test('should change delay between frames', async (t) => {
       t.plan(1);
-      const original = await sharp(fixtures.inputJxlAnimated, { pages: -1 }).metadata();
+      const original = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders }).metadata();
 
       const expectedDelay = [...Array(original.pages).fill(40)];
-      const data = await sharp(fixtures.inputJxlAnimated, { pages: -1 })
+      const data = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders })
         .jxl({ delay: expectedDelay })
         .toBuffer();
-      const updated = await sharp(data, { pages: -1 }).metadata();
+      const updated = await sharp(data, { animated: true, loaders }).metadata();
 
       t.assert.deepStrictEqual(updated.delay, expectedDelay);
     });
     test('should preserve delay between frames', async (t) => {
       t.plan(1);
-      const data = await sharp(fixtures.inputJxlAnimated, { pages: -1 })
+      const data = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders })
         .jxl()
         .toBuffer();
-      const updated = await sharp(data, { pages: -1 }).metadata();
+      const updated = await sharp(data, { animated: true, loaders }).metadata();
 
       t.assert.deepStrictEqual(updated.delay, Array(30).fill(30));
     });
     test('should round trip to file', async (t) => {
       t.plan(3);
       const output = fixtures.path('output.animated.jxl');
-      await sharp(fixtures.inputJxlAnimated, { pages: -1 }).jxl({ loop: 3 }).toFile(output);
-      const { pages, loop, delay } = await sharp(output, { pages: -1 }).metadata();
+      await sharp(fixtures.inputJxlAnimated, { animated: true, loaders }).jxl({ loop: 3 }).toFile(output);
+      const { pages, loop, delay } = await sharp(output, { animated: true, loaders }).metadata();
       t.assert.strictEqual(pages, 30);
       t.assert.strictEqual(loop, 3);
       t.assert.deepStrictEqual(delay, Array(30).fill(30));
     });
     test('should resize animated image to page height', async (t) => {
       t.plan(2);
-      const data = await sharp(fixtures.inputJxlAnimated, { pages: -1 })
+      const data = await sharp(fixtures.inputJxlAnimated, { animated: true, loaders })
         .resize({ height: 40 })
         .jxl({ effort: 1 })
         .toBuffer();
-      const updated = await sharp(data, { pages: -1 }).metadata();
+      const updated = await sharp(data, { animated: true, loaders }).metadata();
 
       t.assert.strictEqual(updated.height, 40 * 30);
       t.assert.strictEqual(updated.pageHeight, 40);

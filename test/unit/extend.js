@@ -129,7 +129,7 @@ suite('Extend', () => {
       .tiff()
       .toBuffer();
 
-    const data = await sharp(multiPageTiff, { pages: -1 })
+    const data = await sharp(multiPageTiff, { animated: true, loaders: ['tiff'] })
       .extend({
         background: 'red',
         top: 1

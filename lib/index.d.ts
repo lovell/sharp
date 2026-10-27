@@ -179,6 +179,11 @@ declare namespace sharp {
     const kernel: KernelEnum;
     const fit: FitEnum;
     const bool: BoolEnum;
+    const loaders: {
+        trusted: Loader[];
+        local: Loader[];
+        global: Loader[];
+    };
 
     interface Sharp extends Duplex {
         //#region Channel functions
@@ -1100,6 +1105,8 @@ declare namespace sharp {
         text?: CreateText | undefined;
         /** Describes how array of input images should be joined. */
         join?: Join | undefined;
+        /** List of trusted loaders for input images */
+        loaders?: Loader[] | undefined;
     }
 
     interface CacheOptions {
@@ -1875,8 +1882,10 @@ declare namespace sharp {
         pageHeight?: number | undefined;
     }
 
+    type Loader = "dcraw" | "fits" | "gif" | "heif" | "jpeg" | "jp2k" | "jxl" | "magick" | "openslide" | "pdf" | "png" | "ppm" | "qoi" | "rad" | "svg" | "tiff" | "vips" | "webp";
+
     interface AvailableFormatInfo {
-        id: string;
+        id: Loader | "dz";
         input: { file: boolean; buffer: boolean; stream: boolean; fileSuffix?: string[] };
         output: { file: boolean; buffer: boolean; stream: boolean; alias?: string[] };
     }
@@ -2029,6 +2038,7 @@ declare namespace sharp {
         pdf: AvailableFormatInfo;
         png: AvailableFormatInfo;
         ppm: AvailableFormatInfo;
+        qoi: AvailableFormatInfo;
         rad: AvailableFormatInfo;
         raw: AvailableFormatInfo;
         svg: AvailableFormatInfo;

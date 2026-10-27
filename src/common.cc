@@ -70,6 +70,30 @@ namespace sharp {
     return vector;
   }
 
+  // Map format string identifiers to ImageType enum values
+  std::map<std::string, ImageType> formatToType = {
+    { "jpeg", ImageType::JPEG },
+    { "png", ImageType::PNG },
+    { "webp", ImageType::WEBP },
+    { "tiff", ImageType::TIFF },
+    { "gif", ImageType::GIF },
+    { "jp2", ImageType::JP2 },
+    { "svg", ImageType::SVG },
+    { "heif", ImageType::HEIF },
+    { "pdf", ImageType::PDF },
+    { "magick", ImageType::MAGICK },
+    { "openslide", ImageType::OPENSLIDE },
+    { "ppm", ImageType::PPM },
+    { "fits", ImageType::FITS },
+    { "exr", ImageType::EXR },
+    { "jxl", ImageType::JXL },
+    { "rad", ImageType::RAD },
+    { "dcraw", ImageType::DCRAW },
+    { "uhdr", ImageType::UHDR },
+    { "vips", ImageType::VIPS },
+    { "raw", ImageType::RAW }
+  };
+
   // Create an InputDescriptor instance from a Napi::Object describing an input image
   InputDescriptor* CreateInputDescriptor(Napi::Object input) {
     InputDescriptor *descriptor = new InputDescriptor;
@@ -213,6 +237,13 @@ namespace sharp {
     descriptor->limitInputChannels = static_cast<uint64_t>(AttrAsInt64(input, "limitInputChannels"));
     if (HasAttr(input, "sequentialRead")) {
       descriptor->access = AttrAsBool(input, "sequentialRead") ? VIPS_ACCESS_SEQUENTIAL : VIPS_ACCESS_RANDOM;
+    }
+    Napi::Array loaders = input.Get("loaders").As<Napi::Array>();
+    for (unsigned int i = 0; i < loaders.Length(); i++) {
+      auto type = formatToType.find(loaders.Get(i).As<Napi::String>().Utf8Value());
+      if (type != formatToType.end()) {
+        descriptor->loaders.push_back(type->second);
+      }
     }
     // Remove safety features and allow unlimited input
     descriptor->unlimited = AttrAsBool(input, "unlimited");
@@ -429,6 +460,16 @@ namespace sharp {
   }
 
   /*
+    Verify image type is trusted, throw otherwise
+  */
+  void EnsureImageTypeIsTrusted(ImageType imageType, std::vector<ImageType> const &loaders) {
+    if (std::find(loaders.begin(), loaders.end(), imageType) != loaders.end()) {
+      return;
+    }
+    throw std::runtime_error("Input format " + ImageTypeId(imageType) + " is not in list of trusted loaders");
+  }
+
+  /*
     Format-specific options builder
   */
   vips::VOption* GetOptionsForImageType(ImageType imageType, InputDescriptor *descriptor) {
@@ -516,6 +557,9 @@ namespace sharp {
         // Compressed data
         imageType = DetermineImageType(descriptor->buffer, descriptor->bufferLength);
         if (imageType != ImageType::UNKNOWN) {
+          if (!descriptor->headerOnly) {
+            EnsureImageTypeIsTrusted(imageType, descriptor->loaders);
+          }
           try {
             vips::VOption *option = GetOptionsForImageType(imageType, descriptor);
             image = VImage::new_from_buffer(descriptor->buffer, descriptor->bufferLength, nullptr, option);
@@ -606,6 +650,9 @@ namespace sharp {
           throw std::runtime_error("Input file is missing: " + descriptor->file);
         }
         if (imageType != ImageType::UNKNOWN) {
+          if (!descriptor->headerOnly) {
+            EnsureImageTypeIsTrusted(imageType, descriptor->loaders);
+          }
           try {
             vips::VOption *option = GetOptionsForImageType(imageType, descriptor);
             image = VImage::new_from_file(descriptor->file.data(), option);

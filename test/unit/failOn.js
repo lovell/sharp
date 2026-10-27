@@ -92,7 +92,7 @@ suite('failOn', () => {
   test('converts warnings to error for GeoTIFF', async (t) => {
     t.plan(1);
     await t.assert.rejects(
-      sharp(fixtures.inputTiffGeo).toBuffer(),
+      sharp(fixtures.inputTiffGeo, { loaders: ['tiff'] }).toBuffer(),
       /Tag 34737/
     );
   });

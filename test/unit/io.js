@@ -520,7 +520,7 @@ suite('Input/output', () => {
 
   test('Support output to tif format', async (t) => {
     t.plan(5);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(320, 240)
       .toFormat('tif')
       .toBuffer({ resolveWithObject: true });
@@ -724,7 +724,7 @@ suite('Input/output', () => {
 
     test('Match TIFF input', async (t) => {
       t.plan(5);
-      const info = await sharp(fixtures.inputTiff)
+      const info = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
         .resize(320, 80)
         .toFile(outputZoinks);
       t.assert.strictEqual(true, info.size > 0);
@@ -796,7 +796,7 @@ suite('Input/output', () => {
 
   test('Load Vips V file', async (t) => {
     t.plan(5);
-    const { data, info } = await sharp(fixtures.inputV)
+    const { data, info } = await sharp(fixtures.inputV, { loaders: ['vips'] })
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, data.length > 0);
@@ -1075,7 +1075,7 @@ suite('Input/output', () => {
         .tiff({ compression: 'deflate' })
         .toBuffer();
 
-      const data = await sharp(eightChannelTiff, { limitInputChannels: false })
+      const data = await sharp(eightChannelTiff, { limitInputChannels: false, loaders: ['tiff'] })
         .resize(2)
         .toBuffer();
       t.assert.strictEqual(true, data.length > 0);
@@ -1089,7 +1089,7 @@ suite('Input/output', () => {
         .toBuffer();
 
       await t.assert.rejects(
-        () => sharp(eightChannelTiff, { limitInputChannels: true }).toBuffer(),
+        () => sharp(eightChannelTiff, { limitInputChannels: true, loaders: ['tiff'] }).toBuffer(),
         /Input image exceeds channel limit of \d+ channels/
       );
     });
@@ -1254,7 +1254,7 @@ suite('Input/output', () => {
       // Requesting a sub-IFD reaches the loader, so a file without sub-IFDs
       // now fails rather than silently decoding the main image
       await t.assert.rejects(
-        () => sharp(fixtures.inputTiffUncompressed, { tiff: { subifd: 0 } }).toBuffer(),
+        () => sharp(fixtures.inputTiffUncompressed, { tiff: { subifd: 0 }, loaders: ['tiff'] }).toBuffer(),
         /SUBIFD/
       );
     });

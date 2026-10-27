@@ -848,3 +848,9 @@ sharp().toUint8Array({ signal, resolveWithObject: true });
 sharp().toFile('output.jpg', { signal }, () => {});
 // @ts-expect-error
 sharp().toBuffer({ signal }, () => {});
+
+sharp.loaders.trusted.includes('jpeg');
+sharp({ loaders: ['jpeg'] });
+sharp({ loaders: [...sharp.loaders.trusted, 'jxl'] });
+// @ts-expect-error
+sharp({ loaders: ['invalid'] });

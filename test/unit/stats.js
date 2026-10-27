@@ -215,7 +215,7 @@ suite('Image Stats', () => {
 
   test('TIFF', async (t) => {
     t.plan(20);
-    const stats = await sharp(fixtures.inputTiff).stats();
+    const stats = await sharp(fixtures.inputTiff, { loaders: ['tiff'] }).stats();
 
     t.assert.strictEqual(true, stats.isOpaque);
     t.assert.strictEqual(true, isInAcceptableRange(stats.entropy, 0.3851250782608986));
