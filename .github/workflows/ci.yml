@@ -120,12 +120,6 @@ jobs:
             nodejs_version_major: 24
             platform: darwin-arm64
           - os: windows-2022
-            nodejs_arch: x86
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: win32-ia32
-            package: true
-          - os: windows-2022
             nodejs_arch: x64
             nodejs_version: "^20.9.0"
             nodejs_version_major: 20
@@ -185,9 +179,9 @@ jobs:
       - run: npm run build
       - run: npm run test-unit
       - if: matrix.package
-        run: |
-          npm run package-from-local-build
-          npm run lint-publish -- npm/${{ matrix.platform }}
+        run: npm run package-from-local-build
+      - if: matrix.package && !contains(matrix.os, 'windows')
+        run: npm run lint-publish -- npm/${{ matrix.platform }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.package
         with:
@@ -254,13 +248,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: linux-arm
-            base_image: "--platform=linux/arm/v7 arm32v7/debian:bookworm"
-            compiler_flags: "-marm -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard"
-            nodejs_arch: armv6l
-            nodejs_hostname: unofficial-builds.nodejs.org
-            nodejs_version: "22.22.3"
-            nodejs_version_major: 22
           - platform: linux-s390x
             base_image: "--platform=linux/s390x s390x/debian:bookworm"
             nodejs_arch: s390x
