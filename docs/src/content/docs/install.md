@@ -33,6 +33,10 @@ deno add --quiet npm:sharp
 deno run --allow-env --allow-ffi --allow-read --allow-sys ...
 ```
 
+```sh frame="none"
+vlt install sharp
+```
+
 ## Prerequisites
 
 * Node-API v9 compatible runtime e.g. Node.js >= 20.9.0.
