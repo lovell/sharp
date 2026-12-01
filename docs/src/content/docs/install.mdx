@@ -2,6 +2,8 @@
 title: Installation
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 Works with your choice of JavaScript package manager.
 
 :::caution
@@ -12,30 +14,39 @@ If a package manager lockfile must support multiple platforms,
 please see the [cross-platform](#cross-platform) section
 to help decide which package manager is appropriate.
 
+<Tabs>
+<TabItem label="npm">
 ```sh frame="none"
 npm install sharp
 ```
-
+</TabItem>
+<TabItem label="pnpm">
 ```sh frame="none"
 pnpm add sharp
 ```
-
+</TabItem>
+<TabItem label="yarn">
 ```sh frame="none"
 yarn add sharp
 ```
-
+</TabItem>
+<TabItem label="bun">
 ```sh frame="none"
 bun add sharp
 ```
-
+</TabItem>
+<TabItem label="deno">
 ```sh frame="none"
 deno add --quiet npm:sharp
 deno run --allow-env --allow-ffi --allow-read --allow-sys ...
 ```
-
+</TabItem>
+<TabItem label="vlt">
 ```sh frame="none"
 vlt install sharp
 ```
+</TabItem>
+</Tabs>
 
 ## Prerequisites
 
