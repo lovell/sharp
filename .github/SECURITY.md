@@ -7,6 +7,10 @@ npm view sharp dist-tags.latest
 
 To report a vulnerability, please use
 [e-mail](https://github.com/lovell/sharp/blob/main/package.json#L5).
+
+Topics covered in the [security considerations](#security-considerations)
+are out of scope for vulnerability reporting.
+
 You can expect a response within 48 hours if you are a human reporting a genuine issue.
 Thank you in advance.
 
