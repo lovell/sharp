@@ -238,7 +238,7 @@ suite('Partial image extraction', () => {
         t.plan(1);
         t.assert.throws(
           () => sharp(fixtures.inputJpg).extract({ top: 10, left: 10, width: -10, height: 10 }),
-          /Expected integer between 0 and 100000000 for width but received -10 of type number/
+          /Expected integer between 1 and 100000000 for width but received -10 of type number/
         );
       });
 
@@ -246,7 +246,7 @@ suite('Partial image extraction', () => {
         t.plan(1);
         t.assert.throws(
           () => sharp(fixtures.inputJpg).extract({ top: 10, left: 10, width: 10, height: null }),
-          /Expected integer between 0 and 100000000 for height but received null of type object/
+          /Expected integer between 1 and 100000000 for height but received null of type object/
         );
       });
     });
@@ -279,7 +279,7 @@ suite('Partial image extraction', () => {
       t.plan(1);
       t.assert.throws(
         () => sharp(fixtures.inputJpg).extract({ left: 10, top: 10, width: -10, height: 10 }),
-        /Expected integer between 0 and 100000000 for width but received -10 of type number/
+        /Expected integer between 1 and 100000000 for width but received -10 of type number/
       );
     });
 
@@ -287,7 +287,23 @@ suite('Partial image extraction', () => {
       t.plan(1);
       t.assert.throws(
         () => sharp(fixtures.inputJpg).extract({ left: 10, top: 10, width: 10, height: null }),
-        /Expected integer between 0 and 100000000 for height but received null of type object/
+        /Expected integer between 1 and 100000000 for height but received null of type object/
+      );
+    });
+
+    test('Zero width', (t) => {
+      t.plan(1);
+      t.assert.throws(
+        () => sharp(fixtures.inputJpg).extract({ left: 10, top: 10, width: 0, height: 10 }),
+        /Expected integer between 1 and 100000000 for width but received 0 of type number/
+      );
+    });
+
+    test('Zero height', (t) => {
+      t.plan(1);
+      t.assert.throws(
+        () => sharp(fixtures.inputJpg).extract({ left: 10, top: 10, width: 10, height: 0 }),
+        /Expected integer between 1 and 100000000 for height but received 0 of type number/
       );
     });
 
@@ -295,7 +311,7 @@ suite('Partial image extraction', () => {
       t.plan(1);
       t.assert.throws(
         () => sharp(fixtures.inputJpg).extract({ left: 10, top: 10, width: 100000001, height: 10 }),
-        /Expected integer between 0 and 100000000 for width but received 100000001 of type number/
+        /Expected integer between 1 and 100000000 for width but received 100000001 of type number/
       );
     });
 
