@@ -1453,7 +1453,7 @@ declare namespace sharp {
         effort?: number | undefined;
         /** set to '4:2:0' to use chroma subsampling, requires libvips v8.11.0 (optional, default '4:4:4') */
         chromaSubsampling?: string | undefined;
-        /** Set bitdepth to 8, 10 or 12 bit (optional, default 8) */
+        /** Encoded bit depth (default 8). For 16-bit RGB input, 10 and 12 preserve available precision unless an 8-bit output colour space is selected. */
         bitdepth?: 8 | 10 | 12 | undefined;
         /** Tune output for a quality metric, one of 'auto', 'iq', 'psnr' or 'ssim' (optional, default 'auto') */
         tune?: HeifTune | undefined;
