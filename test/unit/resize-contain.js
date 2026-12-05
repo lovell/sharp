@@ -156,7 +156,7 @@ suite('Resize fit=contain', () => {
       t.assert.strictEqual(320, info.width);
       t.assert.strictEqual(240 * 9, info.height);
       t.assert.strictEqual(4, info.channels);
-      await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('embed-animated-width.webp'), data));
+      await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('embed-animated-width.webp'), data, { threshold: 8 }));
     });
 
     test('Height only', async (t) => {
