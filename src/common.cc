@@ -434,6 +434,11 @@ namespace sharp {
         option->set("dpi", descriptor->density)
               ->set("stylesheet", descriptor->svgStylesheet.data())
               ->set("high_bitdepth", descriptor->svgHighBitdepth);
+#if VIPS_MAJOR_VERSION > 8 || (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION >= 19)
+        /* libvips 8.19+ no longer scales pixel-dimensioned SVGs via dpi=,
+           use scale= to retain sharp's density-based rendering size. */
+        option->set("scale", descriptor->density / 72.0);
+#endif
         break;
       case ImageType::TIFF:
         option->set("subifd", descriptor->tiffSubifd);
