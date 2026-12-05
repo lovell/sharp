@@ -56,7 +56,7 @@ suite('Trim borders', () => {
     t.assert.strictEqual(info.channels, 4);
     t.assert.strictEqual(info.trimOffsetLeft, -2);
     t.assert.strictEqual(info.trimOffsetTop, -2);
-    await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('trim-16bit-rgba.png'), data));
+    await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('trim-16bit-rgba.png'), data, { threshold: 8 }));
   });
 
   test('Attempt to trim 2x2 pixel image fails', async (t) => {

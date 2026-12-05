@@ -258,7 +258,17 @@ class PipelineWorker : public Napi::AsyncWorker {
           scale = 1.0 / shrink;
         } else if (inputImageType == sharp::ImageType::SVG ||
                    inputImageType == sharp::ImageType::PDF) {
+#if VIPS_MAJOR_VERSION > 8 || (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION >= 19)
+          /* GetOptionsForImageType() folds density into scale= for SVG with
+             libvips 8.19+; restore that factor as scale= is replaced here. */
+          if (inputImageType == sharp::ImageType::SVG) {
+            scale = (baton->input->density / 72.0) / shrink;
+          } else {
+            scale = 1.0 / shrink;
+          }
+#else
           scale = 1.0 / shrink;
+#endif
         }
       }
 

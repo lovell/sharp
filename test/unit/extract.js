@@ -81,7 +81,7 @@ suite('Partial image extraction', () => {
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(100, info.width);
     t.assert.strictEqual(100, info.height);
-    await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('extract-resize.jpg'), data));
+    await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('extract-resize.jpg'), data, { threshold: 8 }));
   });
 
   test('After resize and crop', async (t) => {

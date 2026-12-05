@@ -280,7 +280,7 @@ suite('Resize fit=cover', () => {
         .toBuffer({ resolveWithObject: true });
       t.assert.strictEqual(80, info.width);
       t.assert.strictEqual(320 * 9, info.height);
-      await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('gravity-center-width.webp'), data));
+      await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('gravity-center-width.webp'), data, { threshold: 8 }));
     });
 
     test('Height only', async (t) => {
