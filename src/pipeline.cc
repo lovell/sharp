@@ -78,6 +78,7 @@ class PipelineWorker : public Napi::AsyncWorker {
           image.set(VIPS_META_PAGE_HEIGHT, static_cast<int>(image.height() / images.size()));
         }
       }
+      bool const highDepthInput = sharp::Is16Bit(image.interpretation());
       VipsAccess access = baton->input->access;
       // A device-independent colourspace is reached through the ICC profile connection space, either Lab or XYZ
       bool const labPcs =
@@ -93,6 +94,34 @@ class PipelineWorker : public Napi::AsyncWorker {
       if (!deferColourspace) {
         image = sharp::EnsureColourspace(image, baton->colourspacePipeline);
       }
+
+      bool const mightMatchInput = baton->formatOut == "input";
+      bool const useExtension = mightMatchInput && !baton->fileOut.empty();
+      bool const isJpeg = useExtension && sharp::IsJpeg(baton->fileOut);
+      bool const isPng = useExtension && sharp::IsPng(baton->fileOut);
+      bool const isWebp = useExtension && sharp::IsWebp(baton->fileOut);
+      bool const isGif = useExtension && sharp::IsGif(baton->fileOut);
+      bool const isTiff = useExtension && sharp::IsTiff(baton->fileOut);
+      bool const isJp2 = useExtension && sharp::IsJp2(baton->fileOut);
+      bool const isHeif = useExtension && sharp::IsHeif(baton->fileOut);
+      bool const isJxl = useExtension && sharp::IsJxl(baton->fileOut);
+      bool const isDz = !baton->fileOut.empty() && sharp::IsDz(baton->fileOut);
+      bool const isDzZip = !baton->fileOut.empty() && sharp::IsDzZip(baton->fileOut);
+      bool const isV = useExtension && sharp::IsV(baton->fileOut);
+      bool const willMatchInput = mightMatchInput &&
+       !(isJpeg || isPng || isWebp || isGif || isTiff || isJp2 || isJxl || isHeif || isDz || isDzZip || isV);
+
+      bool const heifOutput = baton->formatOut == "heif" || isHeif ||
+        (willMatchInput && inputImageType == sharp::ImageType::HEIF);
+      bool const defaultColourspace = baton->colourspace == VIPS_INTERPRETATION_LAST;
+      if (defaultColourspace) {
+        baton->colourspace = VIPS_INTERPRETATION_sRGB;
+      }
+      // Keep the output profile choice independent of the AV1 encoder's sample precision.
+      bool const highDepthAvif = defaultColourspace && heifOutput && baton->heifBitdepth > 8 &&
+        baton->heifCompression == VIPS_FOREIGN_HEIF_COMPRESSION_AV1 && highDepthInput &&
+        !vips_band_format_is8bit(image.format());
+      VipsInterpretation const outputColourspace = highDepthAvif ? VIPS_INTERPRETATION_RGB16 : baton->colourspace;
 
       int nPages = baton->input->pages;
       if (nPages == -1) {
@@ -545,7 +574,7 @@ class PipelineWorker : public Napi::AsyncWorker {
           joinImage = sharp::EnsureColourspace(joinImage, baton->colourspacePipeline);
           image = image.bandjoin(joinImage);
         }
-        image = image.copy(VImage::option()->set("interpretation", baton->colourspace));
+        image = image.copy(VImage::option()->set("interpretation", outputColourspace));
         image = sharp::RemoveGifPalette(image);
       }
 
@@ -942,6 +971,7 @@ class PipelineWorker : public Napi::AsyncWorker {
             ->set("output_profile", baton->withIccProfile.empty()
               ? (sharp::Is16Bit(baton->colourspace) ? processingProfile : "srgb")
               : const_cast<char*>(baton->withIccProfile.data()))
+            ->set("depth", highDepthAvif ? 16 : 8)
             ->set("intent", VIPS_INTENT_PERCEPTUAL));
         } catch(...) {
           sharp::VipsWarningCallback(nullptr, G_LOG_LEVEL_WARNING, "Invalid profile", nullptr);
@@ -957,8 +987,8 @@ class PipelineWorker : public Napi::AsyncWorker {
           ->set("input_profile", "p3")
           ->set("intent", VIPS_INTENT_PERCEPTUAL));
       }
-      if (image.interpretation() != baton->colourspace) {
-        image = image.colourspace(baton->colourspace, VImage::option()->set("source_space", image.interpretation()));
+      if (image.interpretation() != outputColourspace) {
+        image = image.colourspace(outputColourspace, VImage::option()->set("source_space", image.interpretation()));
         if (inputProfile.first != nullptr && baton->withIccProfile.empty()) {
           image = sharp::SetProfile(image, inputProfile);
           inputProfile.first = nullptr;
@@ -1192,8 +1222,7 @@ class PipelineWorker : public Napi::AsyncWorker {
           area->free_fn = nullptr;
           vips_area_unref(area);
           baton->formatOut = "tiff";
-        } else if (baton->formatOut == "heif" ||
-          (baton->formatOut == "input" && inputImageType == sharp::ImageType::HEIF)) {
+        } else if (heifOutput) {
           // Write HEIF to buffer
           sharp::AssertImageTypeDimensions(image, sharp::ImageType::HEIF);
           image = sharp::RemoveAnimationProperties(image);
@@ -1274,21 +1303,6 @@ class PipelineWorker : public Napi::AsyncWorker {
         }
       } else {
         // File output
-        bool const isJpeg = sharp::IsJpeg(baton->fileOut);
-        bool const isPng = sharp::IsPng(baton->fileOut);
-        bool const isWebp = sharp::IsWebp(baton->fileOut);
-        bool const isGif = sharp::IsGif(baton->fileOut);
-        bool const isTiff = sharp::IsTiff(baton->fileOut);
-        bool const isJp2 = sharp::IsJp2(baton->fileOut);
-        bool const isHeif = sharp::IsHeif(baton->fileOut);
-        bool const isJxl = sharp::IsJxl(baton->fileOut);
-        bool const isDz = sharp::IsDz(baton->fileOut);
-        bool const isDzZip = sharp::IsDzZip(baton->fileOut);
-        bool const isV = sharp::IsV(baton->fileOut);
-        bool const mightMatchInput = baton->formatOut == "input";
-        bool const willMatchInput = mightMatchInput &&
-         !(isJpeg || isPng || isWebp || isGif || isTiff || isJp2 || isJxl || isHeif || isDz || isDzZip || isV);
-
         if (baton->formatOut == "jpeg" || (mightMatchInput && isJpeg) ||
           (willMatchInput && inputImageType == sharp::ImageType::JPEG)) {
           // Write JPEG to file
@@ -1409,8 +1423,7 @@ class PipelineWorker : public Napi::AsyncWorker {
             ->set("yres", baton->tiffYres)
             ->set("resunit", baton->tiffResolutionUnit));
           baton->formatOut = "tiff";
-        } else if (baton->formatOut == "heif" || (mightMatchInput && isHeif) ||
-          (willMatchInput && inputImageType == sharp::ImageType::HEIF)) {
+        } else if (heifOutput) {
           // Write HEIF to file
           sharp::AssertImageTypeDimensions(image, sharp::ImageType::HEIF);
           image = sharp::RemoveAnimationProperties(image);

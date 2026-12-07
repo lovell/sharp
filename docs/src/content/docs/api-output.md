@@ -798,7 +798,7 @@ AVIF image sequences are not supported.
 | [options.lossless] | <code>boolean</code> | <code>false</code> | use lossless compression |
 | [options.effort] | <code>number</code> | <code>4</code> | CPU effort, between 0 (fastest) and 9 (slowest) |
 | [options.chromaSubsampling] | <code>string</code> | <code>&quot;&#x27;4:4:4&#x27;&quot;</code> | set to '4:2:0' to use chroma subsampling |
-| [options.bitdepth] | <code>number</code> | <code>8</code> | set bitdepth to 8, 10 or 12 bit |
+| [options.bitdepth] | <code>number</code> | <code>8</code> | encoded bit depth (8, 10 or 12). For 16-bit RGB input, 10 and 12 preserve available precision unless an 8-bit output colour space is selected |
 | [options.tune] | <code>string</code> | <code>&quot;&#x27;auto&#x27;&quot;</code> | tune output for a quality metric, one of 'auto' (default), 'iq', 'psnr' or 'ssim' |
 
 **Example**  
