@@ -704,6 +704,9 @@ sharp(input)
   .withIccProfile('filename')
   .withIccProfile('filename', { attach: false });
 
+sharp(input).keepGainMap().resize({ width: 64 });
+sharp(input).withGainMap();
+
 // Added missing types for OverlayOptions
 // https://github.com/lovell/sharp/pull/4048
 sharp(input).composite([
