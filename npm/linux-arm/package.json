@@ -1,7 +1,7 @@
 {
   "name": "@img/sharp-linux-arm",
   "version": "0.35.6",
-  "description": "Prebuilt sharp for use with Linux (glibc) ARM (32-bit)",
+  "description": "Prebuilt sharp for use with Linux 32-bit ARM (WebAssembly)",
   "author": "Lovell Fuller <npm@lovell.info>",
   "homepage": "https://sharp.pixelplumbing.com",
   "repository": {
@@ -13,33 +13,35 @@
   "funding": {
     "url": "https://opencollective.com/libvips"
   },
-  "preferUnplugged": true,
-  "optionalDependencies": {
-    "@img/sharp-libvips-linux-arm": "1.3.5"
-  },
   "files": [
-    "index.cjs",
-    "lib"
+    "export"
   ],
   "publishConfig": {
     "access": "public"
   },
   "type": "commonjs",
   "exports": {
-    "./sharp.node": "./index.cjs",
-    "./package": "./package.json"
+    "./sharp.node": {
+      "import": "./export/sharp.node.mjs",
+      "require": "./export/sharp.node.cjs"
+    },
+    "./package": {
+      "import": "./export/package.mjs",
+      "require": "./export/package.cjs"
+    },
+    "./versions": {
+      "import": "./export/versions.mjs",
+      "require": "./export/versions.cjs"
+    }
+  },
+  "dependencies": {
+    "@img/sharp-wasm32": "0.35.6"
   },
   "engines": {
     "node": ">=20.9.0"
   },
-  "config": {
-    "glibc": ">=2.36"
-  },
   "os": [
     "linux"
-  ],
-  "libc": [
-    "glibc"
   ],
   "cpu": [
     "arm"

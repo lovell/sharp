@@ -155,7 +155,7 @@ suite('libvips binaries', () => {
     test('arch', (t) => {
       t.plan(1);
       const [, arch] = libvips.runtimePlatformArch().split('-');
-      t.assert.strictEqual(true, ['arm', 'arm64', 'ia32', 'x64', 'ppc64'].includes(arch));
+      t.assert.strictEqual(true, ['arm', 'arm64', 'x64', 'ppc64'].includes(arch));
     });
     test('isUnsupportedNodeRuntime', (t) => {
       t.plan(1);
@@ -198,7 +198,7 @@ suite('libvips binaries', () => {
       process.env.npm_config_arch = 's390x';
       process.env.npm_config_libc = '';
       const locatorHash = libvips.yarnLocator();
-      t.assert.strictEqual(locatorHash, 'adc768d01b');
+      t.assert.strictEqual(locatorHash, 'b532a238c7');
       delete process.env.npm_config_platform;
       delete process.env.npm_config_arch;
       delete process.env.npm_config_libc;

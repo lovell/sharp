@@ -9,7 +9,7 @@ title: Output options
 Write output image data to a file.
 
 If an explicit output format is not selected, it will be inferred from the extension,
-with JPEG, PNG, WebP, AVIF, TIFF, GIF, DZI, and libvips' V format supported.
+with JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF, DZI, and libvips' V format supported.
 Note that raw pixel data is only supported for buffer output.
 
 By default all metadata will be removed, which includes EXIF-based orientation.
@@ -49,7 +49,7 @@ sharp(input)
 > toBuffer([options], [callback]) ⇒ <code>Promise.&lt;Buffer&gt;</code>
 
 Write output to a Buffer.
-JPEG, PNG, WebP, AVIF, TIFF, GIF and raw pixel data output are supported.
+JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
 
 Use [toFormat](#toformat) or one of the format-specific functions such as [jpeg](#jpeg), [png](#png) etc. to set the output format.
 
@@ -116,7 +116,7 @@ await sharp(pixelArray, { raw: { width, height, channels } })
 > toUint8Array() ⇒ <code>Promise.&lt;{data: Uint8Array, info: Object}&gt;</code>
 
 Write output to a `Uint8Array` backed by a transferable `ArrayBuffer`.
-JPEG, PNG, WebP, AVIF, TIFF, GIF and raw pixel data output are supported.
+JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
 
 Use [toFormat](#toformat) or one of the format-specific functions such as [jpeg](#jpeg), [png](#png) etc. to set the output format.
 
@@ -367,7 +367,7 @@ const outputWithXmp = await sharp(inputWithXmp)
 
 Set XMP metadata in the output image.
 
-Supported by PNG, JPEG, WebP, and TIFF output.
+Supported by PNG, JPEG, WebP, AVIF, JPEG-XL, and TIFF output.
 
 
 **Throws**:
@@ -854,11 +854,8 @@ const data = await sharp(input)
 
 Use these JPEG-XL (JXL) options for output image.
 
-This feature is experimental, please do not use in production systems.
-
-Requires libvips compiled with support for libjxl.
-The prebuilt binaries do not include this - see
-[installing a custom libvips](/install/#custom-libvips).
+For 16 bits per channel output, convert to `rgb16` via
+[toColourspace](/api-colour/#tocolourspace).
 
 
 **Throws**:

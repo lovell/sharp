@@ -6,7 +6,7 @@ title: "High performance Node.js image processing"
 
 The typical use case for this high speed Node-API module
 is to convert large images in common formats to
-smaller, web-friendly JPEG, PNG, WebP, GIF and AVIF images of varying dimensions.
+smaller, web-friendly JPEG, PNG, WebP, GIF, AVIF and JPEG-XL images of varying dimensions.
 
 It can be used with all JavaScript runtimes
 that provide support for Node-API v9, including
@@ -31,9 +31,9 @@ npm install sharp
 
 ## Formats
 
-This module supports reading JPEG, PNG, WebP, GIF, AVIF, TIFF and SVG images.
+This module supports reading JPEG, PNG, WebP, GIF, AVIF, JPEG-XL, TIFF and SVG images.
 
-Output images can be in JPEG, PNG, WebP, GIF, AVIF and TIFF formats as well as uncompressed raw pixel data.
+Output images can be in JPEG, PNG, WebP, GIF, AVIF, JPEG-XL and TIFF formats as well as uncompressed raw pixel data.
 
 Streams, Buffer objects and the filesystem can be used for input and output.
 
