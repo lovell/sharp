@@ -38,7 +38,7 @@
     "@img/sharp-wasm32": "0.35.6"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.14.0"
   },
   "os": [
     "freebsd"
