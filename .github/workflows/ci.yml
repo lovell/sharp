@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          check-latest: true
+          package-manager-cache: false
       - run: npm install --ignore-scripts
       - run: npm run build:dist
       - run: npm run lint-cpp
@@ -39,12 +41,6 @@ jobs:
           - os: ubuntu-26.04
             container: rockylinux/rockylinux:8-ubi-init
             nodejs_arch: x64
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: linux-x64
-          - os: ubuntu-26.04
-            container: rockylinux/rockylinux:8-ubi-init
-            nodejs_arch: x64
             nodejs_version: "^22"
             nodejs_version_major: 22
             platform: linux-x64
@@ -56,24 +52,24 @@ jobs:
             nodejs_version_major: 24
             platform: linux-x64
           - os: ubuntu-26.04
-            container: node:20-alpine3.20
-            nodejs_version_major: 20
-            platform: linuxmusl-x64
+            container: rockylinux/rockylinux:8-ubi-init
+            nodejs_arch: x64
+            nodejs_version: "^26"
+            nodejs_version_major: 26
+            platform: linux-x64
           - os: ubuntu-26.04
-            container: node:22-alpine3.20
+            container: node:22-alpine3.23
             nodejs_version_major: 22
             platform: linuxmusl-x64
             package: true
           - os: ubuntu-26.04
-            container: node:24-alpine3.22
+            container: node:24-alpine3.23
             nodejs_version_major: 24
             platform: linuxmusl-x64
-          - os: ubuntu-26.04-arm
-            container: rockylinux/rockylinux:8-ubi-init
-            nodejs_arch: arm64
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: linux-arm64
+          - os: ubuntu-26.04
+            container: node:26-alpine3.23
+            nodejs_version_major: 26
+            platform: linuxmusl-x64
           - os: ubuntu-26.04-arm
             container: rockylinux/rockylinux:8-ubi-init
             nodejs_arch: arm64
@@ -87,59 +83,60 @@ jobs:
             nodejs_version: "^24"
             nodejs_version_major: 24
             platform: linux-arm64
-          - os: macos-15-intel
-            nodejs_arch: x64
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: darwin-x64
-          - os: macos-15-intel
+          - os: ubuntu-26.04-arm
+            container: rockylinux/rockylinux:8-ubi-init
+            nodejs_arch: arm64
+            nodejs_version: "^26"
+            nodejs_version_major: 26
+            platform: linux-arm64
+          - os: macos-26-intel
             nodejs_arch: x64
             nodejs_version: "^22"
             nodejs_version_major: 22
             platform: darwin-x64
             package: true
-          - os: macos-15-intel
+          - os: macos-26-intel
             nodejs_arch: x64
             nodejs_version: "^24"
             nodejs_version_major: 24
             platform: darwin-x64
-          - os: macos-15
-            nodejs_arch: arm64
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: darwin-arm64
-          - os: macos-15
+          - os: macos-26-intel
+            nodejs_arch: x64
+            nodejs_version: "^26"
+            nodejs_version_major: 26
+            platform: darwin-x64
+          - os: macos-26
             nodejs_arch: arm64
             nodejs_version: "^22"
             nodejs_version_major: 22
             platform: darwin-arm64
             package: true
-          - os: macos-15
+          - os: macos-26
             nodejs_arch: arm64
             nodejs_version: "^24"
             nodejs_version_major: 24
             platform: darwin-arm64
-          - os: windows-2022
-            nodejs_arch: x64
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: win32-x64
-          - os: windows-2022
+          - os: macos-26
+            nodejs_arch: arm64
+            nodejs_version: "^26"
+            nodejs_version_major: 26
+            platform: darwin-arm64
+          - os: windows-2025
             nodejs_arch: x64
             nodejs_version: "^22"
             nodejs_version_major: 22
             platform: win32-x64
             package: true
-          - os: windows-2022
+          - os: windows-2025
             nodejs_arch: x64
             nodejs_version: "^24"
             nodejs_version_major: 24
             platform: win32-x64
-          - os: windows-11-arm
-            nodejs_arch: arm64
-            nodejs_version: "^20.9.0"
-            nodejs_version_major: 20
-            platform: win32-arm64
+          - os: windows-2025
+            nodejs_arch: x64
+            nodejs_version: "^26"
+            nodejs_version_major: 26
+            platform: win32-x64
           - os: windows-11-arm
             nodejs_arch: arm64
             nodejs_version: "^22"
@@ -150,6 +147,11 @@ jobs:
             nodejs_arch: arm64
             nodejs_version: "^24"
             nodejs_version_major: 24
+            platform: win32-arm64
+          - os: windows-11-arm
+            nodejs_arch: arm64
+            nodejs_version: "^26"
+            nodejs_version_major: 26
             platform: win32-arm64
     steps:
       - name: Dependencies (Rocky Linux glibc)
@@ -171,6 +173,8 @@ jobs:
         with:
           node-version: ${{ matrix.nodejs_version }}
           architecture: ${{ matrix.nodejs_arch }}
+          check-latest: true
+          package-manager-cache: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -204,13 +208,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - container: node:20-alpine3.20
-            nodejs_version_major: 20
-          - container: node:22-alpine3.20
+          - container: node:22-alpine3.23
             nodejs_version_major: 22
             package: true
-          - container: node:24-alpine3.22
+          - container: node:24-alpine3.23
             nodejs_version_major: 24
+          - container: node:26-alpine3.23
+            nodejs_version_major: 26
     steps:
       - name: Allow Linux musl containers on ARM64 runners # https://github.com/actions/runner/issues/801#issuecomment-2394425757
         shell: sh
@@ -252,20 +256,20 @@ jobs:
             base_image: "--platform=linux/s390x s390x/debian:bookworm"
             nodejs_arch: s390x
             nodejs_hostname: nodejs.org
-            nodejs_version: "22.22.3"
+            nodejs_version: "22.24.0"
             nodejs_version_major: 22
           - platform: linux-ppc64
             base_image: "--platform=linux/ppc64le ppc64le/debian:bookworm"
             nodejs_arch: ppc64le
             nodejs_hostname: nodejs.org
-            nodejs_version: "22.22.3"
+            nodejs_version: "22.24.0"
             nodejs_version_major: 22
           - platform: linux-riscv64
             base_image: "--platform=linux/riscv64 riscv64/debian:trixie"
             compiler_flags: "-march=rv64gc"
             nodejs_arch: riscv64
             nodejs_hostname: unofficial-builds.nodejs.org
-            nodejs_version: "22.22.3"
+            nodejs_version: "22.24.0"
             nodejs_version_major: 22
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -314,6 +318,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+          check-latest: true
+          package-manager-cache: false
       - run: npm install
       - run: npx patch-package
       - run: npm run build:dist && emmake npm run build
@@ -345,6 +351,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
+          check-latest: true
+          package-manager-cache: false
       - run: npm install --ignore-scripts
       - run: npm run build:dist
       - run: npm run build
@@ -377,7 +385,9 @@ jobs:
         run: tar -vcaf npm-workspace.tar.xz --directory npm --exclude=from-local-build.js .
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: "26"
+          check-latest: true
+          package-manager-cache: false
       - name: Populate distribution directory
         run: npm run build:dist
       - name: Populate WebAssembly wrapper packages

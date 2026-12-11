@@ -29,7 +29,7 @@
     "./versions": "./versions.json"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.14.0"
   },
   "os": [
     "win32"
