@@ -543,7 +543,9 @@ sharp('input.tiff').jxl().toFile('out.jxl');
 sharp('input.tiff').jxl({ distance: 15.0 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ quality: 50 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ decodingTier: 4 }).toFile('out.jxl');
+sharp('input.tiff').jxl({ bitdepth: 10 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ lossless: true }).toFile('out.jxl');
+sharp('input.tiff').jxl({ progressive: true }).toFile('out.jxl');
 sharp('input.tiff').jxl({ effort: 7 }).toFile('out.jxl');
 
 // Support webp options

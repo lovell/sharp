@@ -1413,8 +1413,12 @@ declare namespace sharp {
         quality?: number;
         /** Target decode speed tier, between 0 (highest quality) and 4 (lowest quality) (optional, default 0) */
         decodingTier?: number;
+        /** Bit depth, one of 8, 10, 12 or 16 (optional, default 8) */
+        bitdepth?: number | undefined;
         /** Use lossless compression (optional, default false) */
         lossless?: boolean;
+        /** Use progressive (interlace) scan (optional, default false) */
+        progressive?: boolean | undefined;
         /** CPU effort, between 1 (fastest) and 9 (slowest) (optional, default 7) */
         effort?: number | undefined;
     }

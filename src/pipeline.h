@@ -201,8 +201,10 @@ struct PipelineBaton {
   std::string heifTune;
   double jxlDistance;
   int jxlDecodingTier;
+  int jxlBitdepth;
   int jxlEffort;
   bool jxlLossless;
+  bool jxlProgressive;
   VipsBandFormat rawDepth;
   std::string err;
   bool errUseWarning;
@@ -385,8 +387,10 @@ struct PipelineBaton {
     heifTune("auto"),
     jxlDistance(1.0),
     jxlDecodingTier(0),
+    jxlBitdepth(8),
     jxlEffort(7),
     jxlLossless(false),
+    jxlProgressive(false),
     rawDepth(VIPS_FORMAT_UCHAR),
     errUseWarning(false),
     keepMetadata(0),

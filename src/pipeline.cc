@@ -1247,8 +1247,10 @@ class PipelineWorker : public Napi::AsyncWorker {
             ->set("keep", baton->keepMetadata)
             ->set("distance", baton->jxlDistance)
             ->set("tier", baton->jxlDecodingTier)
+            ->set("bitdepth", baton->jxlBitdepth)
             ->set("effort", baton->jxlEffort)
-            ->set("lossless", baton->jxlLossless)));
+            ->set("lossless", baton->jxlLossless)
+            ->set("interlace", baton->jxlProgressive)));
           baton->bufferOut = static_cast<char*>(area->data);
           baton->bufferOutLength = area->length;
           area->free_fn = nullptr;
@@ -1446,8 +1448,10 @@ class PipelineWorker : public Napi::AsyncWorker {
             ->set("keep", baton->keepMetadata)
             ->set("distance", baton->jxlDistance)
             ->set("tier", baton->jxlDecodingTier)
+            ->set("bitdepth", baton->jxlBitdepth)
             ->set("effort", baton->jxlEffort)
-            ->set("lossless", baton->jxlLossless));
+            ->set("lossless", baton->jxlLossless)
+            ->set("interlace", baton->jxlProgressive));
           baton->formatOut = "jxl";
         } else if (baton->formatOut == "dz" || isDz || isDzZip) {
           // Write DZ to file
@@ -2030,8 +2034,10 @@ Napi::Value pipeline(const Napi::CallbackInfo& info) {
   baton->heifTune = sharp::AttrAsStr(options, "heifTune");
   baton->jxlDistance = sharp::AttrAsDouble(options, "jxlDistance");
   baton->jxlDecodingTier = sharp::AttrAsUint32(options, "jxlDecodingTier");
+  baton->jxlBitdepth = sharp::AttrAsUint32(options, "jxlBitdepth");
   baton->jxlEffort = sharp::AttrAsUint32(options, "jxlEffort");
   baton->jxlLossless = sharp::AttrAsBool(options, "jxlLossless");
+  baton->jxlProgressive = sharp::AttrAsBool(options, "jxlProgressive");
   baton->rawDepth = sharp::AttrAsEnum<VipsBandFormat>(options, "rawDepth", VIPS_TYPE_BAND_FORMAT);
   baton->tileSize = sharp::AttrAsUint32(options, "tileSize");
   baton->tileOverlap = sharp::AttrAsUint32(options, "tileOverlap");

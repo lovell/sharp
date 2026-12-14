@@ -870,7 +870,9 @@ For 16 bits per channel output, convert to `rgb16` via
 | [options.distance] | <code>number</code> | <code>1.0</code> | maximum encoding error, between 0 (highest quality) and 15 (lowest quality) |
 | [options.quality] | <code>number</code> |  | calculate `distance` based on JPEG-like quality, between 1 and 100, overrides distance if specified |
 | [options.decodingTier] | <code>number</code> | <code>0</code> | target decode speed tier, between 0 (highest quality) and 4 (lowest quality) |
+| [options.bitdepth] | <code>number</code> | <code>8</code> | bit depth, one of 8, 10, 12 or 16 |
 | [options.lossless] | <code>boolean</code> | <code>false</code> | use lossless compression |
+| [options.progressive] | <code>boolean</code> | <code>false</code> | use progressive (interlace) scan |
 | [options.effort] | <code>number</code> | <code>7</code> | CPU effort, between 1 (fastest) and 9 (slowest) |
 | [options.loop] | <code>number</code> | <code>0</code> | number of animation iterations, use 0 for infinite animation |
 | [options.delay] | <code>number</code> \| <code>Array.&lt;number&gt;</code> |  | delay(s) between animation frames (in milliseconds) |
