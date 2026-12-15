@@ -1157,6 +1157,8 @@ declare namespace sharp {
         stylesheet?: string | undefined;
         /** Set to `true` to render SVG input at 32-bits per channel (128-bit) instead of 8-bits per channel (32-bit) RGBA. */
         highBitdepth?: boolean | undefined;
+        /** Render by this scale factor (optional, default 1.0). */
+        scale?: number | undefined;
     }
 
     interface PdfInputOptions {

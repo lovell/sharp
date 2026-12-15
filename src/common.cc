@@ -110,6 +110,9 @@ namespace sharp {
     if (HasAttr(input, "svgStylesheet")) {
       descriptor->svgStylesheet = AttrAsStr(input, "svgStylesheet");
     }
+    if (HasAttr(input, "svgScale")) {
+      descriptor->svgScale = AttrAsDouble(input, "svgScale");
+    }
     if (HasAttr(input, "svgHighBitdepth")) {
       descriptor->svgHighBitdepth = AttrAsBool(input, "svgHighBitdepth");
     }
@@ -432,6 +435,7 @@ namespace sharp {
     switch (imageType) {
       case ImageType::SVG:
         option->set("dpi", descriptor->density)
+              ->set("scale", descriptor->svgScale)
               ->set("stylesheet", descriptor->svgStylesheet.data())
               ->set("high_bitdepth", descriptor->svgHighBitdepth);
         break;

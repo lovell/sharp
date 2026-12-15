@@ -88,6 +88,7 @@ namespace sharp {
     VipsAlign joinHalign;
     VipsAlign joinValign;
     std::string svgStylesheet;
+    double svgScale;
     bool svgHighBitdepth;
     int tiffSubifd;
     int openSlideLevel;
@@ -136,6 +137,7 @@ namespace sharp {
       joinBackground{ 0.0, 0.0, 0.0, 255.0 },
       joinHalign(VIPS_ALIGN_LOW),
       joinValign(VIPS_ALIGN_LOW),
+      svgScale(1.0),
       svgHighBitdepth(false),
       tiffSubifd(-1),
       openSlideLevel(0),

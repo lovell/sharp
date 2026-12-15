@@ -58,6 +58,29 @@ suite('SVG input', () => {
     t.assert.strictEqual(9216, (await sharp(data).metadata()).density);
   });
 
+  test('Set rendering scale factor', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputSvg, { svg: { scale: 2 } })
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual('png', metadata.format);
+    t.assert.strictEqual(200, metadata.width);
+    t.assert.strictEqual(200, metadata.height);
+  });
+
+  test('Set rendering scale factor and resize', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputSvg, { svg: { scale: 0.5 } })
+      .resize(16)
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual('png', metadata.format);
+    t.assert.strictEqual(16, metadata.width);
+    t.assert.strictEqual(16, metadata.height);
+  });
+
   test('Convert SVG to PNG utilizing scale-on-load', async (t) => {
     t.plan(4);
     const size = 1024;
@@ -152,6 +175,14 @@ suite('SVG input', () => {
     t.assert.throws(
       () => sharp({ svg: { highBitdepth: 123 } }),
       /Expected boolean for svg\.highBitdepth but received 123 of type number/
+    );
+  });
+
+  test('Invalid scale input option throws', (t) => {
+    t.plan(1);
+    t.assert.throws(
+      () => sharp({ svg: { scale: true } }),
+      /Expected positive number <= 100000 for svg\.scale but received true of type boolean/
     );
   });
 

@@ -282,6 +282,9 @@ class PipelineWorker : public Napi::AsyncWorker {
           image = VImage::jpegload(const_cast<char*>(baton->input->file.data()), option);
         }
       } else if (scale != 1.0) {
+        if (inputImageType == sharp::ImageType::SVG) {
+          scale *= baton->input->svgScale;
+        }
         vips::VOption *option = GetOptionsForImageType(inputImageType, baton->input)->set("scale", scale);
         if (inputImageType == sharp::ImageType::WEBP) {
           if (baton->input->buffer != nullptr) {

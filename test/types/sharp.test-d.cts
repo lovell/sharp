@@ -742,6 +742,7 @@ sharp({ jp2: { oneshot: false } });
 sharp({ svg: { stylesheet: 'test' }});
 sharp({ svg: { highBitdepth: true }});
 sharp({ svg: { highBitdepth: false }});
+sharp({ svg: { scale: 2 } });
 
 // Raw input options
 const raw: sharp.Raw = { width: 1, height: 1, channels: 3 };
