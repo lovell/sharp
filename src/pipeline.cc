@@ -615,15 +615,22 @@ class PipelineWorker : public Napi::AsyncWorker {
                 width / gainMapScaleFactor, height / gainMapScaleFactor);
             }
           } else {
-            int attention_x;
-            int attention_y;
-
-            // Attention-based or Entropy-based crop
             MultiPageUnsupported(nPages, "Resize strategy");
             KeepGainMapUnsupported(baton->keepGainMap, "Resize strategy");
+
+            VipsInteresting interesting = VIPS_INTERESTING_ENTROPY;
+            if (baton->position == 17) {
+              interesting = VIPS_INTERESTING_ATTENTION;
+            } else if (baton->position == 18) {
+              interesting = VIPS_INTERESTING_SPECIFIC;
+            }
+            int attention_x;
+            int attention_y;
             image = sharp::StaySequential(image);
             image = image.smartcrop(baton->width, baton->height, VImage::option()
-              ->set("interesting", baton->position == 16 ? VIPS_INTERESTING_ENTROPY : VIPS_INTERESTING_ATTENTION)
+              ->set("interesting", interesting)
+              ->set("interesting_x", baton->positionX)
+              ->set("interesting_y", baton->positionY)
               ->set("premultiplied", shouldPremultiplyAlpha)
               ->set("attention_x", &attention_x)
               ->set("attention_y", &attention_y));
@@ -1833,6 +1840,8 @@ Napi::Value pipeline(const Napi::CallbackInfo& info) {
   baton->withoutEnlargement = sharp::AttrAsBool(options, "withoutEnlargement");
   baton->withoutReduction = sharp::AttrAsBool(options, "withoutReduction");
   baton->position = sharp::AttrAsInt32(options, "position");
+  baton->positionX = sharp::AttrAsInt32(options, "positionX");
+  baton->positionY = sharp::AttrAsInt32(options, "positionY");
   baton->resizeBackground = sharp::AttrAsVectorOfDouble(options, "resizeBackground");
   baton->kernel = sharp::AttrAsEnum<VipsKernel>(options, "kernel", VIPS_TYPE_KERNEL);
   baton->fastShrinkOnLoad = sharp::AttrAsBool(options, "fastShrinkOnLoad");

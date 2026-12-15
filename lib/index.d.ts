@@ -905,12 +905,13 @@ declare namespace sharp {
          * When using a fit of cover or contain, the default position is centre. Other options are:
          *  - sharp.position: top, right top, right, right bottom, bottom, left bottom, left, left top.
          *  - sharp.gravity: north, northeast, east, southeast, south, southwest, west, northwest, center or centre.
-         *  - sharp.strategy: cover only, dynamically crop using either the entropy or attention strategy. Some of these values are based on the object-position CSS property.
+         *  - sharp.strategy: cover only, dynamically crop using the entropy, attention or specific strategy. Some of these values are based on the object-position CSS property.
          *
          * The strategy-based approach resizes so one dimension is at its target length then repeatedly ranks edge regions,
          * discarding the edge with the lowest score based on the selected strategy.
          *  - entropy: focus on the region with the highest Shannon entropy.
          *  - attention: focus on the region with the highest luminance frequency, colour saturation and presence of skin tones.
+         *  - specific: focus on the point specified by the positionX and positionY options.
          *
          * Possible interpolation kernels are:
          *  - nearest: Use nearest neighbour interpolation.
@@ -1595,6 +1596,10 @@ declare namespace sharp {
         fit?: keyof FitEnum | undefined;
         /** Position, gravity or strategy to use when fit is cover or contain. (optional, default 'centre') */
         position?: number | string | undefined;
+        /** X position of the point of interest when using the specific strategy. (optional, default 0) */
+        positionX?: number | undefined;
+        /** Y position of the point of interest when using the specific strategy. (optional, default 0) */
+        positionY?: number | undefined;
         /** Background colour when using a fit of contain, parsed by the color module, defaults to black without transparency. (optional, default {r:0,g:0,b:0,alpha:1}) */
         background?: ColorLike | undefined;
         /** The kernel to use for image reduction. (optional, default 'lanczos3') */
@@ -1950,6 +1955,7 @@ declare namespace sharp {
     interface StrategyEnum {
         entropy: number;
         attention: number;
+        specific: number;
     }
 
     interface FormatEnum {

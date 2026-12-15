@@ -197,6 +197,11 @@ sharp(input)
   });
 
 sharp(input).resize({ kernel: 'mks2013' });
+sharp(input).resize({
+  position: sharp.strategy.specific,
+  positionX: 123,
+  positionY: 456
+});
 
 transformer = sharp()
   .resize(200, 200, {
