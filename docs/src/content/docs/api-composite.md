@@ -18,7 +18,8 @@ The `blend` option can be one of `clear`, `source`, `over`, `in`, `out`, `atop`,
 `dest`, `dest-over`, `dest-in`, `dest-out`, `dest-atop`,
 `xor`, `add`, `saturate`, `multiply`, `screen`, `overlay`, `darken`, `lighten`,
 `colour-dodge`, `color-dodge`, `colour-burn`,`color-burn`,
-`hard-light`, `soft-light`, `difference`, `exclusion`.
+`hard-light`, `soft-light`, `difference`, `exclusion`,
+`hue`, `saturation`, `colour`, `luminosity`.
 
 More information about blend modes can be found at
 https://www.libvips.org/API/current/enum.BlendMode.html
