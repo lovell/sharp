@@ -200,6 +200,8 @@ namespace sharp {
       descriptor->joinValign = AttrAsEnum<VipsAlign>(input, "joinValign", VIPS_TYPE_ALIGN);
     }
     descriptor->limitInputPixels = static_cast<uint64_t>(AttrAsInt64(input, "limitInputPixels"));
+    descriptor->limitInputWidth = static_cast<uint64_t>(AttrAsInt64(input, "limitInputWidth"));
+    descriptor->limitInputHeight = static_cast<uint64_t>(AttrAsInt64(input, "limitInputHeight"));
     descriptor->limitInputChannels = static_cast<uint64_t>(AttrAsInt64(input, "limitInputChannels"));
     if (HasAttr(input, "sequentialRead")) {
       descriptor->access = AttrAsBool(input, "sequentialRead") ? VIPS_ACCESS_SEQUENTIAL : VIPS_ACCESS_RANDOM;
@@ -614,13 +616,23 @@ namespace sharp {
       }
     }
 
-    // Limit input images to a given number of pixels, where pixels = width * height
+    // Limit input image dimensions and channels
     if (descriptor->limitInputPixels > 0 &&
       static_cast<uint64_t>(image.width()) * image.height() > descriptor->limitInputPixels) {
-      throw std::runtime_error("Input image exceeds pixel limit");
+      throw std::runtime_error("Input image exceeds pixel limit of " +
+        std::to_string(descriptor->limitInputPixels) + " pixels");
+    }
+    if (descriptor->limitInputWidth > 0 && static_cast<uint64_t>(image.width()) > descriptor->limitInputWidth) {
+      throw std::runtime_error("Input image exceeds width limit of " +
+        std::to_string(descriptor->limitInputWidth) + " pixels");
+    }
+    if (descriptor->limitInputHeight > 0 && static_cast<uint64_t>(image.height()) > descriptor->limitInputHeight) {
+      throw std::runtime_error("Input image exceeds height limit of " +
+        std::to_string(descriptor->limitInputHeight) + " pixels");
     }
     if (descriptor->limitInputChannels > 0 && static_cast<uint64_t>(image.bands()) > descriptor->limitInputChannels) {
-      throw std::runtime_error("Input image exceeds channel limit");
+      throw std::runtime_error("Input image exceeds channel limit of " +
+        std::to_string(descriptor->limitInputChannels) + " channels");
     }
     return std::make_tuple(image, imageType);
   }

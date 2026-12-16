@@ -34,6 +34,8 @@ For *trusted* input, the following constructor options can be used to relax vari
 
 - [failOn](/api-constructor/#:~:text=options.failOn)
 - [limitInputPixels](/api-constructor/#:~:text=options.limitInputPixels)
+- [limitInputWidth](/api-constructor/#:~:text=options.limitInputWidth)
+- [limitInputHeight](/api-constructor/#:~:text=options.limitInputHeight)
 - [limitInputChannels](/api-constructor/#:~:text=options.limitInputChannels)
 - [unlimited](/api-constructor/#:~:text=options.unlimited)
 

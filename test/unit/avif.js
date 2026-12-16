@@ -209,6 +209,7 @@ suite('AVIF', () => {
       () =>
         sharp({
           create: { width: 16385, height: 16, channels: 3, background: 'red' },
+          limitInputWidth: false
         })
           .avif()
           .toBuffer(),
@@ -222,6 +223,7 @@ suite('AVIF', () => {
       () =>
         sharp({
           create: { width: 16, height: 16385, channels: 3, background: 'red' },
+          limitInputHeight: false
         })
           .avif()
           .toBuffer(),

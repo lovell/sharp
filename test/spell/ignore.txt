@@ -23,7 +23,6 @@ deblocking
 deringing
 dpcomplex
 dzsave
-embeddded
 emcc
 emscripten
 exif

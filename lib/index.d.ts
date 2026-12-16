@@ -1004,6 +1004,10 @@ declare namespace sharp {
          * An integral Number of pixels, zero or false to remove limit, true to use default limit of 268402689 (0x3FFF x 0x3FFF). (optional, default 268402689)
          */
         limitInputPixels?: number | boolean | undefined;
+        /** Do not process input images where the width exceeds this limit. Zero or false to remove limit, true to use default limit of 16383. (optional, default 16383) */
+        limitInputWidth?: number | boolean | undefined;
+        /** Do not process input images where the height exceeds this limit. Zero or false to remove limit, true to use default limit of 16383. (optional, default 16383) */
+        limitInputHeight?: number | boolean | undefined;
         /**
          * Do not process input images where the number of channels exceeds this limit.
          * Assumes image metadata can be trusted.
@@ -1722,6 +1726,10 @@ declare namespace sharp {
         failOn?: FailOnOptions | undefined;
         /** see sharp() constructor, (optional, default 268402689) */
         limitInputPixels?: number | boolean | undefined;
+        /** see sharp() constructor, (optional, default 16383) */
+        limitInputWidth?: number | boolean | undefined;
+        /** see sharp() constructor, (optional, default 16383) */
+        limitInputHeight?: number | boolean | undefined;
         /** see sharp() constructor, (optional, default false) */
         autoOrient?: boolean | undefined;
     }
