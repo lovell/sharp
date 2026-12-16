@@ -735,6 +735,26 @@ declare namespace sharp {
         withIccProfile(icc: string, options?: WithIccProfileOptions): Sharp;
 
         /**
+         * If the input contains gain map metadata, attempt to process the image and gain map separately,
+         * recombining them into a single output image.
+         * Only JPEG input and output are supported.
+         * JPEG output options other than `quality` are ignored.
+         * This feature is experimental and the API may change.
+         * @returns A sharp instance that can be used to chain operations
+         */
+        keepGainMap(): Sharp;
+
+        /**
+         * If the input contains gain map metadata, use it to convert the main image to HDR (High Dynamic Range) before further processing.
+         * The input gain map is discarded.
+         * If the output is JPEG, generate and attach a new ISO 21496-1 gain map.
+         * JPEG output options other than `quality` are ignored.
+         * This feature is experimental and the API may change.
+         * @returns A sharp instance that can be used to chain operations
+         */
+        withGainMap(): Sharp;
+
+        /**
          * Keep all XMP metadata from the input image in the output image.
          * @returns A sharp instance that can be used to chain operations
          */
