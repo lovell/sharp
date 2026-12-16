@@ -195,7 +195,7 @@
     }
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@cpplint/cli": "^0.1.0",
     "@emnapi/runtime": "^1.11.3",
     "@img/sharp-libvips-dev": "1.4.0-rc.1",
