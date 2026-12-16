@@ -188,6 +188,10 @@ When building your deployment package on a machine that differs from the target 
 see the [cross-platform](#cross-platform) section to help decide which package manager is appropriate
 and how to configure it.
 
+For a complete example, the AWS
+[S3 to Lambda image resizing pattern](https://github.com/aws-samples/serverless-patterns/tree/main/s3-lambda-resizing/nodejs/sam)
+installs the linux-x64 binaries at build time using these flags.
+
 Some package managers use symbolic links
 but AWS Lambda does not support these within deployment packages.
 
