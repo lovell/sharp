@@ -14,6 +14,10 @@ Module.onRuntimeInitialized = () => {
     context: require('@emnapi/runtime').getDefaultContext()
   });
 
+  module.exports.syncArrayBuffer = (arrayBuffer) => {
+    Module.emnapiSyncMemory(true, arrayBuffer);
+  };
+
   process.once('exit', () => {
     _vips_shutdown();
     _uv_library_shutdown();

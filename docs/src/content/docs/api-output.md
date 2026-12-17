@@ -4,12 +4,12 @@ title: Output options
 ---
 
 ## toFile
-> toFile(fileOut, [callback]) ⇒ <code>Promise.&lt;Object&gt;</code>
+> toFile(fileOut, [options], [callback]) ⇒ <code>Promise.&lt;Object&gt;</code>
 
 Write output image data to a file.
 
 If an explicit output format is not selected, it will be inferred from the extension,
-with JPEG, PNG, WebP, AVIF, TIFF, GIF, DZI, and libvips' V format supported.
+with JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF, DZI, and libvips' V format supported.
 Note that raw pixel data is only supported for buffer output.
 
 By default all metadata will be removed, which includes EXIF-based orientation.
@@ -29,19 +29,22 @@ A `Promise` is returned when `callback` is not provided.
 | Param | Type | Description |
 | --- | --- | --- |
 | fileOut | <code>string</code> | the path to write the image data to. |
+| [options] | <code>Object</code> |  |
+| [options.signal] | <code>AbortSignal</code> | A signal that can be used to abort this asynchronous operation on a best-effort basis. |
 | [callback] | <code>function</code> | called on completion with two arguments `(err, info)`. `info` contains the output image `format`, `size` (bytes), `width`, `height`, `channels` and `premultiplied` (indicating if premultiplication was used). When using a crop strategy also contains `cropOffsetLeft` and `cropOffsetTop`. When using the attention crop strategy also contains `attentionX` and `attentionY`, the focal point of the cropped region. Animated output will also contain `pageHeight` and `pages`. May also contain `textAutofitDpi` (dpi the font was rendered at) if image was created from text. |
 
 **Example**  
 ```js
-sharp(input)
-  .toFile('output.png', (err, info) => { ... });
+await sharp(input).toFile('output.png');
+```
+**Example**  
+```js
+await sharp(input).toFile('output.webp', { signal: AbortSignal.timeout(5000) });
 ```
 **Example**  
 ```js
 sharp(input)
-  .toFile('output.png')
-  .then(info => { ... })
-  .catch(err => { ... });
+  .toFile('output.png', (err, info) => { ... });
 ```
 
 
@@ -49,7 +52,7 @@ sharp(input)
 > toBuffer([options], [callback]) ⇒ <code>Promise.&lt;Buffer&gt;</code>
 
 Write output to a Buffer.
-JPEG, PNG, WebP, AVIF, TIFF, GIF and raw pixel data output are supported.
+JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
 
 Use [toFormat](#toformat) or one of the format-specific functions such as [jpeg](#jpeg), [png](#png) etc. to set the output format.
 
@@ -78,6 +81,7 @@ A `Promise` is returned when `callback` is not provided.
 | Param | Type | Description |
 | --- | --- | --- |
 | [options] | <code>Object</code> |  |
+| [options.signal] | <code>AbortSignal</code> | A signal that can be used to abort this asynchronous operation on a best-effort basis. Mutually exclusive with `resolveWithObject`, which is always set to `true` when a signal is present. |
 | [options.resolveWithObject] | <code>boolean</code> | Resolve the Promise with an Object containing `data` and `info` properties instead of resolving only with `data`. |
 | [callback] | <code>function</code> |  |
 
@@ -86,6 +90,12 @@ A `Promise` is returned when `callback` is not provided.
 const data = await sharp(input)
   .png()
   .toBuffer();
+```
+**Example**  
+```js
+const { data, info } = await sharp(input)
+  .blur(100)
+  .toBuffer({ signal: AbortSignal.timeout(5000) });
 ```
 **Example**  
 ```js
@@ -113,10 +123,10 @@ await sharp(pixelArray, { raw: { width, height, channels } })
 
 
 ## toUint8Array
-> toUint8Array() ⇒ <code>Promise.&lt;{data: Uint8Array, info: Object}&gt;</code>
+> toUint8Array([options]) ⇒ <code>Promise.&lt;{data: Uint8Array, info: Object}&gt;</code>
 
 Write output to a `Uint8Array` backed by a transferable `ArrayBuffer`.
-JPEG, PNG, WebP, AVIF, TIFF, GIF and raw pixel data output are supported.
+JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
 
 Use [toFormat](#toformat) or one of the format-specific functions such as [jpeg](#jpeg), [png](#png) etc. to set the output format.
 
@@ -131,6 +141,12 @@ Resolves with an `Object` containing:
 
 
 **Since**: v0.35.0  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| [options] | <code>Object</code> |  |
+| [options.signal] | <code>AbortSignal</code> | A signal that can be used to abort this asynchronous operation on a best-effort basis. |
+
 **Example**  
 ```js
 const { data, info } = await sharp(input).toUint8Array();
@@ -141,6 +157,12 @@ const { data } = await sharp(input)
   .avif()
   .toUint8Array();
 const base64String = data.toBase64();
+```
+**Example**  
+```js
+const { data, info } = await sharp(input)
+  .blur(100)
+  .toUint8Array({ signal: AbortSignal.timeout(5000) });
 ```
 
 
@@ -367,7 +389,7 @@ const outputWithXmp = await sharp(inputWithXmp)
 
 Set XMP metadata in the output image.
 
-Supported by PNG, JPEG, WebP, and TIFF output.
+Supported by PNG, JPEG, WebP, AVIF, JPEG-XL, and TIFF output.
 
 
 **Throws**:
@@ -854,11 +876,8 @@ const data = await sharp(input)
 
 Use these JPEG-XL (JXL) options for output image.
 
-This feature is experimental, please do not use in production systems.
-
-Requires libvips compiled with support for libjxl.
-The prebuilt binaries do not include this - see
-[installing a custom libvips](/install/#custom-libvips).
+For 16 bits per channel output, convert to `rgb16` via
+[toColourspace](/api-colour/#tocolourspace).
 
 
 **Throws**:
@@ -873,7 +892,9 @@ The prebuilt binaries do not include this - see
 | [options.distance] | <code>number</code> | <code>1.0</code> | maximum encoding error, between 0 (highest quality) and 15 (lowest quality) |
 | [options.quality] | <code>number</code> |  | calculate `distance` based on JPEG-like quality, between 1 and 100, overrides distance if specified |
 | [options.decodingTier] | <code>number</code> | <code>0</code> | target decode speed tier, between 0 (highest quality) and 4 (lowest quality) |
+| [options.bitdepth] | <code>number</code> | <code>8</code> | bit depth, one of 8, 10, 12 or 16 |
 | [options.lossless] | <code>boolean</code> | <code>false</code> | use lossless compression |
+| [options.progressive] | <code>boolean</code> | <code>false</code> | use progressive (interlace) scan |
 | [options.effort] | <code>number</code> | <code>7</code> | CPU effort, between 1 (fastest) and 9 (slowest) |
 | [options.loop] | <code>number</code> | <code>0</code> | number of animation iterations, use 0 for infinite animation |
 | [options.delay] | <code>number</code> \| <code>Array.&lt;number&gt;</code> |  | delay(s) between animation frames (in milliseconds) |
@@ -979,14 +1000,10 @@ readableStream
 ## timeout
 > timeout(options) ⇒ <code>Sharp</code>
 
-Set a timeout for processing, in seconds.
-Use a value of zero to continue processing indefinitely, the default behaviour.
-
-The clock starts when libvips opens an input image for processing.
-Time spent waiting for a libuv thread to become available is not included.
+Deprecated. Please provide a timeout-based signal to the output methods instead.
 
 
-**Since**: 0.29.2  
+**Version**: 0.35.6 Deprecated  
 
 | Param | Type | Description |
 | --- | --- | --- |
@@ -996,12 +1013,17 @@ Time spent waiting for a libuv thread to become available is not included.
 **Example**  
 ```js
 // Ensure processing takes no longer than 3 seconds
-try {
-  const data = await sharp(input)
-    .blur(1000)
-    .timeout({ seconds: 3 })
-    .toBuffer();
-} catch (err) {
-  if (err.message.includes('timeout')) { ... }
-}
+const data = await sharp(input)
+  .blur(1000)
+  .toBuffer({ signal: AbortSignal.timeout(3000) });
+```
+**Example**  
+```js
+// Ensure processing takes no longer than 3 seconds
+await stream.pipeline(
+  readableStream,
+  sharp().blur(1000),
+  writableStream,
+  { signal: AbortSignal.timeout(1000) }
+);
 ```

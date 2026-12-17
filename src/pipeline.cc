@@ -282,6 +282,9 @@ class PipelineWorker : public Napi::AsyncWorker {
           image = VImage::jpegload(const_cast<char*>(baton->input->file.data()), option);
         }
       } else if (scale != 1.0) {
+        if (inputImageType == sharp::ImageType::SVG) {
+          scale *= baton->input->svgScale;
+        }
         vips::VOption *option = GetOptionsForImageType(inputImageType, baton->input)->set("scale", scale);
         if (inputImageType == sharp::ImageType::WEBP) {
           if (baton->input->buffer != nullptr) {
@@ -363,7 +366,7 @@ class PipelineWorker : public Napi::AsyncWorker {
               baton->widthPre / gainMapScaleFactor, baton->heightPre / gainMapScaleFactor);
           }
         } else if (baton->withGainMap) {
-          image = image.uhdr2scRGB();
+          image = image.UHDR2scRGB();
         }
         image = image.copy();
         image.remove("gainmap");
@@ -480,7 +483,10 @@ class PipelineWorker : public Napi::AsyncWorker {
         (shouldResize || shouldBlur || shouldConv || shouldSharpen);
 
       if (shouldPremultiplyAlpha) {
-        image = image.premultiply().cast(premultiplyFormat);
+        image = image.premultiply(VImage::option()->set("uchar", true));
+        if (premultiplyFormat != VIPS_FORMAT_UCHAR) {
+          image = image.cast(premultiplyFormat);
+        }
       }
 
       // Resize
@@ -609,15 +615,22 @@ class PipelineWorker : public Napi::AsyncWorker {
                 width / gainMapScaleFactor, height / gainMapScaleFactor);
             }
           } else {
-            int attention_x;
-            int attention_y;
-
-            // Attention-based or Entropy-based crop
             MultiPageUnsupported(nPages, "Resize strategy");
             KeepGainMapUnsupported(baton->keepGainMap, "Resize strategy");
+
+            VipsInteresting interesting = VIPS_INTERESTING_ENTROPY;
+            if (baton->position == 17) {
+              interesting = VIPS_INTERESTING_ATTENTION;
+            } else if (baton->position == 18) {
+              interesting = VIPS_INTERESTING_SPECIFIC;
+            }
+            int attention_x;
+            int attention_y;
             image = sharp::StaySequential(image);
             image = image.smartcrop(baton->width, baton->height, VImage::option()
-              ->set("interesting", baton->position == 16 ? VIPS_INTERESTING_ENTROPY : VIPS_INTERESTING_ATTENTION)
+              ->set("interesting", interesting)
+              ->set("interesting_x", baton->positionX)
+              ->set("interesting_y", baton->positionY)
               ->set("premultiplied", shouldPremultiplyAlpha)
               ->set("attention_x", &attention_x)
               ->set("attention_y", &attention_y));
@@ -772,7 +785,10 @@ class PipelineWorker : public Napi::AsyncWorker {
 
       // Reverse premultiplication after all transformations
       if (shouldPremultiplyAlpha) {
-        image = image.unpremultiply().cast(premultiplyFormat);
+        image = image.unpremultiply(VImage::option()->set("uchar", true));
+        if (premultiplyFormat != VIPS_FORMAT_UCHAR) {
+          image = image.cast(premultiplyFormat);
+        }
       }
       baton->premultiplied = shouldPremultiplyAlpha;
 
@@ -847,7 +863,9 @@ class PipelineWorker : public Napi::AsyncWorker {
           }
           // Ensure image to composite is with unpremultiplied alpha
           compositeImage = sharp::EnsureAlpha(compositeImage, 1);
-          if (composite->premultiplied) compositeImage = compositeImage.unpremultiply();
+          if (composite->premultiplied) {
+            compositeImage = compositeImage.unpremultiply(VImage::option()->set("uchar", true));
+          }
           // Calculate position
           int left;
           int top;
@@ -1045,7 +1063,7 @@ class PipelineWorker : public Napi::AsyncWorker {
       baton->hasAlphaOut = image.has_alpha();
 
       // Output
-      sharp::SetTimeout(image, baton->timeoutSeconds);
+      sharp::SetAbortFlag(image, baton->abortFlag);
       if (baton->fileOut.empty()) {
         // Buffer output
         if (baton->formatOut == "jpeg" || (baton->formatOut == "input" && inputImageType == sharp::ImageType::JPEG)) {
@@ -1232,12 +1250,17 @@ class PipelineWorker : public Napi::AsyncWorker {
         } else if (baton->formatOut == "jxl" ||
           (baton->formatOut == "input" && inputImageType == sharp::ImageType::JXL)) {
           // Write JXL to buffer
+          if (baton->jxlEffort == 1 && baton->jxlLossless) {
+            image = image.copy_memory();
+          }
           VipsArea *area = reinterpret_cast<VipsArea*>(image.jxlsave_buffer(VImage::option()
             ->set("keep", baton->keepMetadata)
             ->set("distance", baton->jxlDistance)
             ->set("tier", baton->jxlDecodingTier)
+            ->set("bitdepth", baton->jxlBitdepth)
             ->set("effort", baton->jxlEffort)
-            ->set("lossless", baton->jxlLossless)));
+            ->set("lossless", baton->jxlLossless)
+            ->set("interlace", baton->jxlProgressive)));
           baton->bufferOut = static_cast<char*>(area->data);
           baton->bufferOutLength = area->length;
           area->free_fn = nullptr;
@@ -1428,12 +1451,17 @@ class PipelineWorker : public Napi::AsyncWorker {
         } else if (baton->formatOut == "jxl" || (mightMatchInput && isJxl) ||
           (willMatchInput && inputImageType == sharp::ImageType::JXL)) {
           // Write JXL to file
+          if (baton->jxlEffort == 1 && baton->jxlLossless) {
+            image = image.copy_memory();
+          }
           image.jxlsave(const_cast<char*>(baton->fileOut.data()), VImage::option()
             ->set("keep", baton->keepMetadata)
             ->set("distance", baton->jxlDistance)
             ->set("tier", baton->jxlDecodingTier)
+            ->set("bitdepth", baton->jxlBitdepth)
             ->set("effort", baton->jxlEffort)
-            ->set("lossless", baton->jxlLossless));
+            ->set("lossless", baton->jxlLossless)
+            ->set("interlace", baton->jxlProgressive));
           baton->formatOut = "jxl";
         } else if (baton->formatOut == "dz" || isDz || isDzZip) {
           // Write DZ to file
@@ -1812,6 +1840,8 @@ Napi::Value pipeline(const Napi::CallbackInfo& info) {
   baton->withoutEnlargement = sharp::AttrAsBool(options, "withoutEnlargement");
   baton->withoutReduction = sharp::AttrAsBool(options, "withoutReduction");
   baton->position = sharp::AttrAsInt32(options, "position");
+  baton->positionX = sharp::AttrAsInt32(options, "positionX");
+  baton->positionY = sharp::AttrAsInt32(options, "positionY");
   baton->resizeBackground = sharp::AttrAsVectorOfDouble(options, "resizeBackground");
   baton->kernel = sharp::AttrAsEnum<VipsKernel>(options, "kernel", VIPS_TYPE_KERNEL);
   baton->fastShrinkOnLoad = sharp::AttrAsBool(options, "fastShrinkOnLoad");
@@ -1943,7 +1973,10 @@ Napi::Value pipeline(const Napi::CallbackInfo& info) {
   baton->withXmp = sharp::AttrAsStr(options, "withXmp");
   baton->keepGainMap = sharp::AttrAsBool(options, "keepGainMap");
   baton->withGainMap = sharp::AttrAsBool(options, "withGainMap");
-  baton->timeoutSeconds = sharp::AttrAsUint32(options, "timeoutSeconds");
+  if (sharp::HasAttr(options, "abortFlag")) {
+    Napi::ArrayBuffer abortFlag = options.Get("abortFlag").As<Napi::ArrayBuffer>();
+    baton->abortFlag = reinterpret_cast<std::atomic<int8_t>*>(abortFlag.Data());
+  }
   baton->loop = sharp::AttrAsUint32(options, "loop");
   baton->delay = sharp::AttrAsInt32Vector(options, "delay");
   // Format-specific
@@ -2016,8 +2049,10 @@ Napi::Value pipeline(const Napi::CallbackInfo& info) {
   baton->heifTune = sharp::AttrAsStr(options, "heifTune");
   baton->jxlDistance = sharp::AttrAsDouble(options, "jxlDistance");
   baton->jxlDecodingTier = sharp::AttrAsUint32(options, "jxlDecodingTier");
+  baton->jxlBitdepth = sharp::AttrAsUint32(options, "jxlBitdepth");
   baton->jxlEffort = sharp::AttrAsUint32(options, "jxlEffort");
   baton->jxlLossless = sharp::AttrAsBool(options, "jxlLossless");
+  baton->jxlProgressive = sharp::AttrAsBool(options, "jxlProgressive");
   baton->rawDepth = sharp::AttrAsEnum<VipsBandFormat>(options, "rawDepth", VIPS_TYPE_BAND_FORMAT);
   baton->tileSize = sharp::AttrAsUint32(options, "tileSize");
   baton->tileOverlap = sharp::AttrAsUint32(options, "tileOverlap");

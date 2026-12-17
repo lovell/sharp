@@ -4,11 +4,11 @@
 
 The typical use case for this high speed Node-API module
 is to convert large images in common formats to
-smaller, web-friendly JPEG, PNG, WebP, GIF and AVIF images of varying dimensions.
+smaller, web-friendly JPEG, PNG, WebP, GIF, AVIF and JPEG-XL images of varying dimensions.
 
 It can be used with all JavaScript runtimes
-that provide support for Node-API v9, including
-Node.js (>= 20.9.0), Deno and Bun.
+that provide support for Node-API v10, including
+Node.js, Deno and Bun.
 
 Resizing an image is typically 4x-5x faster than using the
 quickest ImageMagick and GraphicsMagick settings

@@ -58,6 +58,29 @@ suite('SVG input', () => {
     t.assert.strictEqual(9216, (await sharp(data).metadata()).density);
   });
 
+  test('Set rendering scale factor', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputSvg, { svg: { scale: 2 } })
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual('png', metadata.format);
+    t.assert.strictEqual(200, metadata.width);
+    t.assert.strictEqual(200, metadata.height);
+  });
+
+  test('Set rendering scale factor and resize', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputSvg, { svg: { scale: 0.5 } })
+      .resize(16)
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual('png', metadata.format);
+    t.assert.strictEqual(16, metadata.width);
+    t.assert.strictEqual(16, metadata.height);
+  });
+
   test('Convert SVG to PNG utilizing scale-on-load', async (t) => {
     t.plan(4);
     const size = 1024;
@@ -74,12 +97,12 @@ suite('SVG input', () => {
 
   test('Convert SVG to PNG at 14.4DPI', async (t) => {
     t.plan(3);
-    const { data, info } = await sharp(fixtures.inputSvg, { density: 14.4 })
+    const { data, info } = await sharp(fixtures.inputSvgUnits, { density: 14.4 })
       .toFormat('png')
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual('png', info.format);
-    t.assert.strictEqual(20, info.width);
-    t.assert.strictEqual(20, info.height);
+    t.assert.strictEqual(57, info.width);
+    t.assert.strictEqual(57, info.height);
     if (fixtures.isLittleEndian) {
       await fixtures.assertSimilar(fixtures.expected('svg14.4.png'), data);
     }
@@ -155,18 +178,28 @@ suite('SVG input', () => {
     );
   });
 
+  test('Invalid scale input option throws', (t) => {
+    t.plan(1);
+    t.assert.throws(
+      () => sharp({ svg: { scale: true } }),
+      /Expected positive number <= 100000 for svg\.scale but received true of type boolean/
+    );
+  });
+
   test('Fails to render SVG larger than 32767x32767', async (t) => {
     t.plan(1);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32768" height="1" />';
     await t.assert.rejects(
-      () => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32768" height="1" />')).toBuffer(),
+      () => sharp(Buffer.from(svg), { limitInputWidth: false }).toBuffer(),
       /Input SVG image exceeds 32767x32767 pixel limit/
     );
   });
 
   test('Fails to render scaled SVG larger than 32767x32767', async (t) => {
     t.plan(1);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32767" height="1" />';
     await t.assert.rejects(
-      () => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32767" height="1" />')).resize(32768).toBuffer(),
+      () => sharp(Buffer.from(svg), { limitInputWidth: false }).resize(32768).toBuffer(),
       /Input SVG image will exceed 32767x32767 pixel limit when scaled/
     );
   });

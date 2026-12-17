@@ -36,7 +36,7 @@ declare type ColorLike = import('@img/colour').ColorLike;
 
 /**
  * Creates a sharp instance from an image
- * @param input Buffer containing JPEG, PNG, WebP, AVIF, GIF, SVG, TIFF or raw pixel image data, or String containing the path to an JPEG, PNG, WebP, AVIF, GIF, SVG or TIFF image file.
+ * @param input Buffer containing JPEG, PNG, WebP, AVIF, JPEG-XL, GIF, SVG, TIFF or raw pixel image data, or String containing the path to an JPEG, PNG, WebP, AVIF, JPEG-XL, GIF, SVG or TIFF image file.
  * @param options Object with optional attributes.
  * @throws {Error} Invalid parameters
  * @returns A sharp instance that can be used to chain operations
@@ -637,7 +637,7 @@ declare namespace sharp {
 
         /**
          * Write output image data to a file.
-         * If an explicit output format is not selected, it will be inferred from the extension, with JPEG, PNG, WebP, AVIF, TIFF, DZI, and libvips' V format supported.
+         * If an explicit output format is not selected, it will be inferred from the extension, with JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, DZI, and libvips' V format supported.
          * Note that raw pixel data is only supported for buffer output.
          * @param fileOut The path to write the image data to.
          * @param callback Callback function called on completion with two arguments (err, info).  info contains the output image format, size (bytes), width, height and channels.
@@ -655,7 +655,16 @@ declare namespace sharp {
         toFile(fileOut: string): Promise<OutputInfo>;
 
         /**
-         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, TIFF, GIF and RAW output are supported.
+         * Write output image data to a file.
+         * @param fileOut The path to write the image data to.
+         * @param options Options object with signal for cancellation.
+         * @throws {Error} Invalid parameters
+         * @returns A promise that fulfills with an object containing information on the resulting file
+         */
+        toFile(fileOut: string, options: { signal: AbortSignal }): Promise<OutputInfo>;
+
+        /**
+         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
          * By default, the format will match the input image, except SVG input which becomes PNG output.
          * @param callback Callback function called on completion with three arguments (err, buffer, info).
          * @returns A sharp instance that can be used to chain operations
@@ -663,7 +672,17 @@ declare namespace sharp {
         toBuffer(callback: (err: Error, buffer: Buffer<ArrayBuffer>, info: OutputInfo) => void): Sharp;
 
         /**
-         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, TIFF, GIF and RAW output are supported.
+         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
+         * By default, the format will match the input image, except SVG input which becomes PNG output.
+         * The underlying `ArrayBuffer` may be marked as non-transferable by some JavaScript runtimes.
+         * @param options Options object with signal for cancellation.
+         * @param options.signal AbortSignal to cancel the operation.
+         * @returns A promise that resolves with the Buffer data.
+         */
+        toBuffer(options: { signal: AbortSignal }): Promise<{ data: Buffer<ArrayBuffer>; info: OutputInfo }>;
+
+        /**
+         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
          * By default, the format will match the input image, except SVG input which becomes PNG output.
          * The underlying `ArrayBuffer` may be marked as non-transferable by some JavaScript runtimes.
          * @param options resolve options
@@ -673,7 +692,7 @@ declare namespace sharp {
         toBuffer(options?: { resolveWithObject: false }): Promise<Buffer<ArrayBuffer>>;
 
         /**
-         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, TIFF, GIF and RAW output are supported.
+         * Write output to a Buffer. JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
          * By default, the format will match the input image, except SVG input which becomes PNG output.
          * The underlying `ArrayBuffer` may be marked as non-transferable by some JavaScript runtimes.
          * @param options resolve options
@@ -683,11 +702,20 @@ declare namespace sharp {
         toBuffer(options: { resolveWithObject: true }): Promise<{ data: Buffer<ArrayBuffer>; info: OutputInfo }>;
 
         /**
-         * Write output to a Uint8Array backed by a transferable ArrayBuffer. JPEG, PNG, WebP, AVIF, TIFF, GIF and RAW output are supported.
+         * Write output to a Uint8Array backed by a transferable ArrayBuffer. JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
          * By default, the format will match the input image, except SVG input which becomes PNG output.
          * @returns A promise that resolves with an object containing the Uint8Array data and an info object containing the output image format, size (bytes), width, height and channels
          */
         toUint8Array(): Promise<{ data: Uint8Array; info: OutputInfo }>;
+
+        /**
+         * Write output to a Uint8Array backed by a transferable ArrayBuffer. JPEG, PNG, WebP, AVIF, JPEG-XL, TIFF, GIF and raw pixel data output are supported.
+         * By default, the format will match the input image, except SVG input which becomes PNG output.
+         * @param options Options object with signal for cancellation.
+         * @param options.signal AbortSignal to cancel the operation.
+         * @returns A promise that resolves with an object containing the Uint8Array data and an info object containing the output image format, size (bytes), width, height and channels
+         */
+        toUint8Array(options: { signal: AbortSignal }): Promise<{ data: Uint8Array; info: OutputInfo }>;
 
         /**
          * Set output density (DPI) in EXIF metadata.
@@ -733,6 +761,26 @@ declare namespace sharp {
          * @throws {Error} Invalid parameters
          */
         withIccProfile(icc: string, options?: WithIccProfileOptions): Sharp;
+
+        /**
+         * If the input contains gain map metadata, attempt to process the image and gain map separately,
+         * recombining them into a single output image.
+         * Only JPEG input and output are supported.
+         * JPEG output options other than `quality` are ignored.
+         * This feature is experimental and the API may change.
+         * @returns A sharp instance that can be used to chain operations
+         */
+        keepGainMap(): Sharp;
+
+        /**
+         * If the input contains gain map metadata, use it to convert the main image to HDR (High Dynamic Range) before further processing.
+         * The input gain map is discarded.
+         * If the output is JPEG, generate and attach a new ISO 21496-1 gain map.
+         * JPEG output options other than `quality` are ignored.
+         * This feature is experimental and the API may change.
+         * @returns A sharp instance that can be used to chain operations
+         */
+        withGainMap(): Sharp;
 
         /**
          * Keep all XMP metadata from the input image in the output image.
@@ -905,12 +953,13 @@ declare namespace sharp {
          * When using a fit of cover or contain, the default position is centre. Other options are:
          *  - sharp.position: top, right top, right, right bottom, bottom, left bottom, left, left top.
          *  - sharp.gravity: north, northeast, east, southeast, south, southwest, west, northwest, center or centre.
-         *  - sharp.strategy: cover only, dynamically crop using either the entropy or attention strategy. Some of these values are based on the object-position CSS property.
+         *  - sharp.strategy: cover only, dynamically crop using the entropy, attention or specific strategy. Some of these values are based on the object-position CSS property.
          *
          * The strategy-based approach resizes so one dimension is at its target length then repeatedly ranks edge regions,
          * discarding the edge with the lowest score based on the selected strategy.
          *  - entropy: focus on the region with the highest Shannon entropy.
          *  - attention: focus on the region with the highest luminance frequency, colour saturation and presence of skin tones.
+         *  - specific: focus on the point specified by the positionX and positionY options.
          *
          * Possible interpolation kernels are:
          *  - nearest: Use nearest neighbour interpolation.
@@ -1003,6 +1052,10 @@ declare namespace sharp {
          * An integral Number of pixels, zero or false to remove limit, true to use default limit of 268402689 (0x3FFF x 0x3FFF). (optional, default 268402689)
          */
         limitInputPixels?: number | boolean | undefined;
+        /** Do not process input images where the width exceeds this limit. Zero or false to remove limit, true to use default limit of 16383. (optional, default 16383) */
+        limitInputWidth?: number | boolean | undefined;
+        /** Do not process input images where the height exceeds this limit. Zero or false to remove limit, true to use default limit of 16383. (optional, default 16383) */
+        limitInputHeight?: number | boolean | undefined;
         /**
          * Do not process input images where the number of channels exceeds this limit.
          * Assumes image metadata can be trusted.
@@ -1157,6 +1210,8 @@ declare namespace sharp {
         stylesheet?: string | undefined;
         /** Set to `true` to render SVG input at 32-bits per channel (128-bit) instead of 8-bits per channel (32-bit) RGBA. */
         highBitdepth?: boolean | undefined;
+        /** Render by this scale factor (optional, default 1.0). */
+        scale?: number | undefined;
     }
 
     interface PdfInputOptions {
@@ -1413,8 +1468,12 @@ declare namespace sharp {
         quality?: number;
         /** Target decode speed tier, between 0 (highest quality) and 4 (lowest quality) (optional, default 0) */
         decodingTier?: number;
+        /** Bit depth, one of 8, 10, 12 or 16 (optional, default 8) */
+        bitdepth?: number | undefined;
         /** Use lossless compression (optional, default false) */
         lossless?: boolean;
+        /** Use progressive (interlace) scan (optional, default false) */
+        progressive?: boolean | undefined;
         /** CPU effort, between 1 (fastest) and 9 (slowest) (optional, default 7) */
         effort?: number | undefined;
     }
@@ -1589,6 +1648,10 @@ declare namespace sharp {
         fit?: keyof FitEnum | undefined;
         /** Position, gravity or strategy to use when fit is cover or contain. (optional, default 'centre') */
         position?: number | string | undefined;
+        /** X position of the point of interest when using the specific strategy. (optional, default 0) */
+        positionX?: number | undefined;
+        /** Y position of the point of interest when using the specific strategy. (optional, default 0) */
+        positionY?: number | undefined;
         /** Background colour when using a fit of contain, parsed by the color module, defaults to black without transparency. (optional, default {r:0,g:0,b:0,alpha:1}) */
         background?: ColorLike | undefined;
         /** The kernel to use for image reduction. (optional, default 'lanczos3') */
@@ -1711,6 +1774,10 @@ declare namespace sharp {
         failOn?: FailOnOptions | undefined;
         /** see sharp() constructor, (optional, default 268402689) */
         limitInputPixels?: number | boolean | undefined;
+        /** see sharp() constructor, (optional, default 16383) */
+        limitInputWidth?: number | boolean | undefined;
+        /** see sharp() constructor, (optional, default 16383) */
+        limitInputHeight?: number | boolean | undefined;
         /** see sharp() constructor, (optional, default false) */
         autoOrient?: boolean | undefined;
     }
@@ -1944,6 +2011,7 @@ declare namespace sharp {
     interface StrategyEnum {
         entropy: number;
         attention: number;
+        specific: number;
     }
 
     interface FormatEnum {

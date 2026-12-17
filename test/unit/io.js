@@ -612,6 +612,14 @@ suite('Input/output', () => {
     }
   });
 
+  test('Input file path square bracket options are ignored', async (t) => {
+    for (const suffix of ['[shrink=8]', '[shrink=8][shrink=4]']) {
+      const { width, height } = await sharp(`${fixtures.inputJpg}${suffix}`).metadata();
+      t.assert.strictEqual(width, 2725);
+      t.assert.strictEqual(height, 2225);
+    }
+  });
+
   suite('Fail for unsupported input', () => {
     test('Undefined', (t) => {
       t.plan(1);
@@ -882,7 +890,11 @@ suite('Input/output', () => {
 
     test('Disabling limit works', async (t) => {
       t.plan(1);
-      const data = await sharp(fixtures.inputJpgLarge, { limitInputPixels: false })
+      const data = await sharp(fixtures.inputJpgLarge, {
+        limitInputPixels: false,
+        limitInputWidth: false,
+        limitInputHeight: false
+      })
         .resize(2)
         .toBuffer();
       t.assert.strictEqual(true, data.length > 0);
@@ -892,7 +904,7 @@ suite('Input/output', () => {
       t.plan(1);
       await t.assert.rejects(
         () => sharp(fixtures.inputJpgLarge, { limitInputPixels: true }).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
       );
     });
 
@@ -900,7 +912,7 @@ suite('Input/output', () => {
       t.plan(1);
       await t.assert.rejects(
         () => sharp(fixtures.inputPngUint32Limit, { limitInputPixels: true }).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
       );
     });
 
@@ -909,7 +921,7 @@ suite('Input/output', () => {
       const { width, height } = await sharp(fixtures.inputJpg).metadata();
       await t.assert.rejects(
         () => sharp(fixtures.inputJpg, { limitInputPixels: width * height - 1 }).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
       );
     });
 
@@ -917,7 +929,92 @@ suite('Input/output', () => {
       t.plan(1);
       await t.assert.rejects(
         () => sharp({ create: { width: 100000, height: 100000, channels: 3, background: 'red' }}).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
+      );
+    });
+  });
+
+  suite('Limit edge lengths of input image', () => {
+    test('Invalid fails', (t) => {
+      t.plan(6);
+      t.assert.throws(
+        () => sharp({ limitInputWidth: -1 }),
+        /Expected positive integer for limitInputWidth but received -1 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputWidth: 12.3 }),
+        /Expected positive integer for limitInputWidth but received 12\.3 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputWidth: 'fail' }),
+        /Expected positive integer for limitInputWidth but received fail of type string/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputHeight: -1 }),
+        /Expected positive integer for limitInputHeight but received -1 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputHeight: 12.3 }),
+        /Expected positive integer for limitInputHeight but received 12\.3 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputHeight: 'fail' }),
+        /Expected positive integer for limitInputHeight but received fail of type string/
+      );
+    });
+
+    test('Same size as input is accepted', async (t) => {
+      t.plan(1);
+      const { width, height } = await sharp(fixtures.inputJpg).metadata();
+      const data = await sharp(fixtures.inputJpg, {
+        limitInputWidth: width,
+        limitInputHeight: height
+      }).resize(2).toBuffer();
+      t.assert.ok(data.length > 0);
+    });
+
+    test('Zero removes the limit', async (t) => {
+      t.plan(1);
+      const data = await sharp(fixtures.inputJpgLarge, {
+        limitInputWidth: 0,
+        limitInputHeight: 0,
+        limitInputPixels: 0
+      }).resize(2).toBuffer();
+      t.assert.ok(data.length > 0);
+    });
+
+    test('False removes the limit', async (t) => {
+      t.plan(1);
+      const data = await sharp(fixtures.inputJpgLarge, {
+        limitInputWidth: false,
+        limitInputHeight: false,
+        limitInputPixels: false
+      }).resize(2).toBuffer();
+      t.assert.ok(data.length > 0);
+    });
+
+    test('Smaller than input fails for width and height', async (t) => {
+      t.plan(2);
+      const { width, height } = await sharp(fixtures.inputJpg).metadata();
+      await t.assert.rejects(
+        () => sharp(fixtures.inputJpg, { limitInputWidth: width - 1 }).toBuffer(),
+        /Input image exceeds width limit of \d+ pixels/
+      );
+      await t.assert.rejects(
+        () => sharp(fixtures.inputJpg, { limitInputHeight: height - 1 }).toBuffer(),
+        /Input image exceeds height limit of \d+ pixels/
+      );
+    });
+
+    test('True uses the default limit', async (t) => {
+      t.plan(1);
+      await t.assert.rejects(
+        () => sharp(fixtures.inputJpgLarge, {
+          limitInputPixels: false,
+          limitInputWidth: true,
+          limitInputHeight: false
+        }).toBuffer(),
+        /Input image exceeds width limit of \d+ pixels/
       );
     });
   });
@@ -993,7 +1090,7 @@ suite('Input/output', () => {
 
       await t.assert.rejects(
         () => sharp(eightChannelTiff, { limitInputChannels: true }).toBuffer(),
-        /Input image exceeds channel limit/
+        /Input image exceeds channel limit of \d+ channels/
       );
     });
 
@@ -1002,7 +1099,7 @@ suite('Input/output', () => {
       const { channels } = await sharp(fixtures.inputJpg).metadata();
       await t.assert.rejects(
         () => sharp(fixtures.inputJpg, { limitInputChannels: channels - 1 }).toBuffer(),
-        /Input image exceeds channel limit/
+        /Input image exceeds channel limit of \d+ channels/
       );
     });
   });

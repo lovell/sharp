@@ -8,7 +8,174 @@ const { suite, test } = require('node:test');
 const sharp = require('../../');
 const fixtures = require('../fixtures');
 
+const effort = 1;
+
 suite('JXL', () => {
+  test('encode RGB to memory', async (t) => {
+    t.plan(19);
+    const { data, info } = await sharp(fixtures.inputJpg)
+      .jxl({ effort })
+      .toBuffer({ resolveWithObject: true });
+
+    t.assert.ok(Buffer.isBuffer(data));
+    t.assert.strictEqual(info.format, 'jxl');
+    t.assert.strictEqual(info.width, 2725);
+    t.assert.strictEqual(info.height, 2225);
+    t.assert.strictEqual(info.channels, 3);
+    t.assert.strictEqual(info.premultiplied, false);
+    t.assert.strictEqual(info.hasAlpha, false);
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual(metadata.format, 'jxl');
+    t.assert.strictEqual(metadata.width, 2725);
+    t.assert.strictEqual(metadata.height, 2225);
+    t.assert.strictEqual(metadata.space, 'srgb');
+    t.assert.strictEqual(metadata.channels, 3);
+    t.assert.strictEqual(metadata.depth, 'uchar');
+    t.assert.strictEqual(metadata.isProgressive, false);
+    t.assert.strictEqual(metadata.isPalette, false);
+    t.assert.strictEqual(metadata.bitsPerSample, 8);
+    t.assert.strictEqual(metadata.hasProfile, true);
+    t.assert.strictEqual(metadata.hasAlpha, false);
+    t.assert.strictEqual(metadata.orientation, 1);
+  });
+
+    test('encode RGB to file', async (t) => {
+    t.plan(18);
+    const outputFile = fixtures.path('output.rgb.jxl');
+    const info = await sharp(fixtures.inputJpg)
+      .jxl({ effort })
+      .toFile(outputFile);
+
+    t.assert.strictEqual(info.format, 'jxl');
+    t.assert.strictEqual(info.width, 2725);
+    t.assert.strictEqual(info.height, 2225);
+    t.assert.strictEqual(info.channels, 3);
+    t.assert.strictEqual(info.premultiplied, false);
+    t.assert.strictEqual(info.hasAlpha, false);
+
+    const metadata = await sharp(outputFile).metadata();
+    t.assert.strictEqual(metadata.format, 'jxl');
+    t.assert.strictEqual(metadata.width, 2725);
+    t.assert.strictEqual(metadata.height, 2225);
+    t.assert.strictEqual(metadata.space, 'srgb');
+    t.assert.strictEqual(metadata.channels, 3);
+    t.assert.strictEqual(metadata.depth, 'uchar');
+    t.assert.strictEqual(metadata.isProgressive, false);
+    t.assert.strictEqual(metadata.isPalette, false);
+    t.assert.strictEqual(metadata.bitsPerSample, 8);
+    t.assert.strictEqual(metadata.hasProfile, true);
+    t.assert.strictEqual(metadata.hasAlpha, false);
+    t.assert.strictEqual(metadata.orientation, 1);
+  });
+
+  test('high bitdepth encoding', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputJpg)
+      .resize(16)
+      .toColorspace('rgb16')
+      .jxl({ effort, bitdepth: 10 })
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual(metadata.format, 'jxl');
+    t.assert.strictEqual(metadata.depth, 'ushort');
+    t.assert.strictEqual(metadata.bitsPerSample, 10);
+  });
+
+  test('progressive encoding', async (t) => {
+    t.plan(1);
+    const sequential = await sharp(fixtures.inputJpg)
+      .resize(16)
+      .jxl({ effort })
+      .toBuffer();
+    const progressive = await sharp(fixtures.inputJpg)
+      .resize(16)
+      .jxl({ effort, progressive: true })
+      .toBuffer();
+    t.assert.ok(progressive.length > sequential.length);
+  });
+
+  test('encode RGBA to memory', async (t) => {
+    t.plan(19);
+    const { data, info } = await sharp(fixtures.inputPngRGBWithAlpha)
+      .jxl({ effort })
+      .toBuffer({ resolveWithObject: true });
+
+    t.assert.ok(Buffer.isBuffer(data));
+    t.assert.strictEqual(info.format, 'jxl');
+    t.assert.strictEqual(info.width, 2725);
+    t.assert.strictEqual(info.height, 2225);
+    t.assert.strictEqual(info.channels, 4);
+    t.assert.strictEqual(info.premultiplied, false);
+    t.assert.strictEqual(info.hasAlpha, true);
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual(metadata.format, 'jxl');
+    t.assert.strictEqual(metadata.width, 2725);
+    t.assert.strictEqual(metadata.height, 2225);
+    t.assert.strictEqual(metadata.space, 'srgb');
+    t.assert.strictEqual(metadata.channels, 4);
+    t.assert.strictEqual(metadata.depth, 'uchar');
+    t.assert.strictEqual(metadata.isProgressive, false);
+    t.assert.strictEqual(metadata.isPalette, false);
+    t.assert.strictEqual(metadata.bitsPerSample, 8);
+    t.assert.strictEqual(metadata.hasProfile, true);
+    t.assert.strictEqual(metadata.hasAlpha, true);
+    t.assert.strictEqual(metadata.orientation, 1);
+  });
+
+  test('encode RGBA to file', async (t) => {
+    t.plan(18);
+    const outputFile = fixtures.path('output.rgba.jxl');
+    const info = await sharp(fixtures.inputPngRGBWithAlpha)
+      .jxl({ effort })
+      .toFile(outputFile);
+
+    t.assert.strictEqual(info.format, 'jxl');
+    t.assert.strictEqual(info.width, 2725);
+    t.assert.strictEqual(info.height, 2225);
+    t.assert.strictEqual(info.channels, 4);
+    t.assert.strictEqual(info.premultiplied, false);
+    t.assert.strictEqual(info.hasAlpha, true);
+
+    const metadata = await sharp(outputFile).metadata();
+    t.assert.strictEqual(metadata.format, 'jxl');
+    t.assert.strictEqual(metadata.width, 2725);
+    t.assert.strictEqual(metadata.height, 2225);
+    t.assert.strictEqual(metadata.space, 'srgb');
+    t.assert.strictEqual(metadata.channels, 4);
+    t.assert.strictEqual(metadata.depth, 'uchar');
+    t.assert.strictEqual(metadata.isProgressive, false);
+    t.assert.strictEqual(metadata.isPalette, false);
+    t.assert.strictEqual(metadata.bitsPerSample, 8);
+    t.assert.strictEqual(metadata.hasProfile, true);
+    t.assert.strictEqual(metadata.hasAlpha, true);
+    t.assert.strictEqual(metadata.orientation, 1);
+  });
+
+  test('encode RGB lossless', async (t) => {
+    t.plan(1);
+    const lossless = await sharp(fixtures.inputPng)
+      .jxl({ effort, lossless: true })
+      .toBuffer();
+    const lossy = await sharp(fixtures.inputPng)
+      .jxl({ effort })
+      .toBuffer();
+    t.assert.notStrictEqual(lossless.length, lossy.length);
+  });
+
+  test('encode RGBA lossless', async (t) => {
+    t.plan(1);
+    const lossless = await sharp(fixtures.inputPngRGBWithAlpha)
+      .jxl({ effort, lossless: true })
+      .toBuffer();
+    const lossy = await sharp(fixtures.inputPngRGBWithAlpha)
+      .jxl({ effort })
+      .toBuffer();
+    t.assert.notStrictEqual(lossless.length, lossy.length);
+  });
+
   test('called without options does not throw an error', (t) => {
     t.plan(1);
     t.assert.doesNotThrow(() => {
@@ -85,6 +252,17 @@ suite('JXL', () => {
       sharp().jxl({ decodingTier: 'fail' });
     });
   });
+  test('invalid bitdepth should throw an error', (t) => {
+    t.plan(2);
+    t.assert.throws(
+      () => sharp().jxl({ bitdepth: 9 }),
+      /Expected one of: 8, 10, 12, 16 for bitdepth but received 9 of type number/
+    );
+    t.assert.throws(
+      () => sharp().jxl({ bitdepth: 'fail' }),
+      /Expected one of: 8, 10, 12, 16 for bitdepth but received fail of type string/
+    );
+  });
   test('valid lossless does not throw an error', (t) => {
     t.plan(1);
     t.assert.doesNotThrow(() => {
@@ -93,9 +271,17 @@ suite('JXL', () => {
   });
   test('non-boolean lossless should throw an error', (t) => {
     t.plan(1);
-    t.assert.throws(() => {
-      sharp().jxl({ lossless: 'fail' });
-    });
+    t.assert.throws(
+      () => sharp().jxl({ lossless: 'fail' }),
+      /Expected boolean for jxlLossless but received fail of type string/
+    );
+  });
+  test('non-boolean progressive should throw an error', (t) => {
+    t.plan(1);
+    t.assert.throws(
+      () => sharp().jxl({ progressive: 'fail' }),
+      /Expected boolean for jxlProgressive but received fail of type string/
+    );
   });
   test('valid effort does not throw an error', (t) => {
     t.plan(1);
@@ -134,7 +320,7 @@ suite('JXL', () => {
     });
   });
 
-  suite('animated', { skip: !sharp.format.jxl.input.buffer || !sharp.format.jxl.output.buffer }, () => {
+  suite('animated', () => {
     test('should read animated image', async (t) => {
       t.plan(5);
       const { format, pages, pageHeight, loop, delay } = await sharp(fixtures.inputJxlAnimated, { pages: -1 }).metadata();
