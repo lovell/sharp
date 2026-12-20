@@ -1504,6 +1504,40 @@ suite('Image metadata', () => {
     });
   });
 
+  test('EXIF resolution exceeding 32-bit int range clamps density', async (t) => {
+    t.plan(1);
+    const base = await sharp({ create }).jpeg().toBuffer();
+    const exifPayload = Buffer.alloc(72);
+    exifPayload.write('Exif\0\0II', 0);
+    exifPayload.writeUInt16LE(0x2a, 8);
+    exifPayload.writeUInt32LE(8, 10);
+    exifPayload.writeUInt16LE(3, 14);
+    // XResolution (0x011a) = 0xffffffff / 1
+    exifPayload.writeUInt16LE(0x011a, 16);
+    exifPayload.writeUInt16LE(5, 18);
+    exifPayload.writeUInt32LE(1, 20);
+    exifPayload.writeUInt32LE(50, 24);
+    // YResolution (0x011b) = 1 / 1
+    exifPayload.writeUInt16LE(0x011b, 28);
+    exifPayload.writeUInt16LE(5, 30);
+    exifPayload.writeUInt32LE(1, 32);
+    exifPayload.writeUInt32LE(58, 36);
+    // ResolutionUnit (0x0128) = 1 (none)
+    exifPayload.writeUInt16LE(0x0128, 40);
+    exifPayload.writeUInt16LE(3, 42);
+    exifPayload.writeUInt32LE(1, 44);
+    exifPayload.writeUInt16LE(1, 48);
+    exifPayload.writeUInt32LE(0, 52);
+    exifPayload.writeUInt32LE(0xffffffff, 56);
+    exifPayload.writeUInt32LE(1, 60);
+    exifPayload.writeUInt32LE(1, 64);
+    exifPayload.writeUInt32LE(1, 68);
+    const marker = Buffer.from([0xff, 0xe1, 0, exifPayload.length + 2]);
+    const jpg = Buffer.concat([base.subarray(0, 2), marker, exifPayload, base.subarray(2)]);
+    const { density } = await sharp(jpg).metadata();
+    t.assert.strictEqual(density, 2147483647);
+  });
+
   test('keepExif maintains all EXIF metadata', async (t) => {
     t.plan(1);
     const data1 = await sharp({ create })
