@@ -1511,6 +1511,21 @@ suite('Image metadata', () => {
     });
   });
 
+  test('EXIF resolution exceeding maximum density is clamped', async (t) => {
+    t.plan(1);
+    const img = sharp({ create });
+    img.options.withMetadataDensity = 100001;
+
+    const data = await img.jpeg().withExif({
+      IFD0: {
+        XResolution: '100001/1',
+        YResolution: '100001/1'
+      }
+    }).toBuffer();
+    const { density } = await sharp(data).metadata();
+    t.assert.strictEqual(density, 100000);
+  });
+
   test('keepExif maintains all EXIF metadata', async (t) => {
     t.plan(1);
     const data1 = await sharp({ create })

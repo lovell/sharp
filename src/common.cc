@@ -4,6 +4,7 @@
 */
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <map>
 #include <mutex>
@@ -838,7 +839,7 @@ namespace sharp {
     Get pixels/mm resolution as pixels/inch density.
   */
   int GetDensity(VImage image) {
-    return static_cast<int>(round(image.xres() * 25.4));
+    return static_cast<int>(std::clamp(std::round(image.xres() * 25.4), 1.0, 100000.0));
   }
 
   /*
