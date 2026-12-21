@@ -70,11 +70,43 @@ namespace sharp {
     return vector;
   }
 
+  // Map format string identifiers to ImageType enum values
+  std::map<std::string, ImageType> formatToType = {
+    { "jpeg", ImageType::JPEG },
+    { "png", ImageType::PNG },
+    { "webp", ImageType::WEBP },
+    { "tiff", ImageType::TIFF },
+    { "gif", ImageType::GIF },
+    { "jp2", ImageType::JP2 },
+    { "svg", ImageType::SVG },
+    { "heif", ImageType::HEIF },
+    { "pdf", ImageType::PDF },
+    { "magick", ImageType::MAGICK },
+    { "openslide", ImageType::OPENSLIDE },
+    { "ppm", ImageType::PPM },
+    { "fits", ImageType::FITS },
+    { "exr", ImageType::EXR },
+    { "jxl", ImageType::JXL },
+    { "rad", ImageType::RAD },
+    { "dcraw", ImageType::DCRAW },
+    { "uhdr", ImageType::UHDR },
+    { "vips", ImageType::VIPS },
+    { "raw", ImageType::RAW }
+  };
+
   // Create an InputDescriptor instance from a Napi::Object describing an input image
   InputDescriptor* CreateInputDescriptor(Napi::Object input) {
     InputDescriptor *descriptor = new InputDescriptor;
     if (HasAttr(input, "file")) {
       descriptor->file = AttrAsStr(input, "file");
+      // Remove all libvips [options] suffixes so none are applied as loader options
+      std::string file;
+      do {
+        file = descriptor->file;
+        char *filename = vips_filename_get_filename(file.data());
+        descriptor->file = filename;
+        g_free(filename);
+      } while (descriptor->file != file);
     } else if (HasAttr(input, "buffer")) {
       Napi::Buffer<char> buffer = input.Get("buffer").As<Napi::Buffer<char>>();
       descriptor->bufferLength = buffer.Length();
@@ -109,6 +141,9 @@ namespace sharp {
     // SVG
     if (HasAttr(input, "svgStylesheet")) {
       descriptor->svgStylesheet = AttrAsStr(input, "svgStylesheet");
+    }
+    if (HasAttr(input, "svgScale")) {
+      descriptor->svgScale = AttrAsDouble(input, "svgScale");
     }
     if (HasAttr(input, "svgHighBitdepth")) {
       descriptor->svgHighBitdepth = AttrAsBool(input, "svgHighBitdepth");
@@ -197,9 +232,18 @@ namespace sharp {
       descriptor->joinValign = AttrAsEnum<VipsAlign>(input, "joinValign", VIPS_TYPE_ALIGN);
     }
     descriptor->limitInputPixels = static_cast<uint64_t>(AttrAsInt64(input, "limitInputPixels"));
+    descriptor->limitInputWidth = static_cast<uint64_t>(AttrAsInt64(input, "limitInputWidth"));
+    descriptor->limitInputHeight = static_cast<uint64_t>(AttrAsInt64(input, "limitInputHeight"));
     descriptor->limitInputChannels = static_cast<uint64_t>(AttrAsInt64(input, "limitInputChannels"));
-    if (HasAttr(input, "access")) {
+    if (HasAttr(input, "sequentialRead")) {
       descriptor->access = AttrAsBool(input, "sequentialRead") ? VIPS_ACCESS_SEQUENTIAL : VIPS_ACCESS_RANDOM;
+    }
+    Napi::Array loaders = input.Get("loaders").As<Napi::Array>();
+    for (unsigned int i = 0; i < loaders.Length(); i++) {
+      auto type = formatToType.find(loaders.Get(i).As<Napi::String>().Utf8Value());
+      if (type != formatToType.end()) {
+        descriptor->loaders.push_back(type->second);
+      }
     }
     // Remove safety features and allow unlimited input
     descriptor->unlimited = AttrAsBool(input, "unlimited");
@@ -399,6 +443,7 @@ namespace sharp {
       imageType == ImageType::JP2 ||
       imageType == ImageType::TIFF ||
       imageType == ImageType::HEIF ||
+      imageType == ImageType::JXL ||
       imageType == ImageType::PDF;
   }
 
@@ -412,6 +457,16 @@ namespace sharp {
       imageType == ImageType::SVG ||
       imageType == ImageType::TIFF ||
       imageType == ImageType::HEIF;
+  }
+
+  /*
+    Verify image type is trusted, throw otherwise
+  */
+  void EnsureImageTypeIsTrusted(ImageType imageType, std::vector<ImageType> const &loaders) {
+    if (std::find(loaders.begin(), loaders.end(), imageType) != loaders.end()) {
+      return;
+    }
+    throw std::runtime_error("Input format " + ImageTypeId(imageType) + " is not in list of trusted loaders");
   }
 
   /*
@@ -431,6 +486,7 @@ namespace sharp {
     switch (imageType) {
       case ImageType::SVG:
         option->set("dpi", descriptor->density)
+              ->set("scale", descriptor->svgScale)
               ->set("stylesheet", descriptor->svgStylesheet.data())
               ->set("high_bitdepth", descriptor->svgHighBitdepth);
         break;
@@ -494,13 +550,16 @@ namespace sharp {
           image.set(VIPS_META_N_PAGES, static_cast<int>(descriptor->rawHeight / descriptor->rawPageHeight));
         }
         if (descriptor->rawPremultiplied) {
-          image = image.unpremultiply();
+          image = image.unpremultiply(VImage::option()->set("uchar", true));
         }
         imageType = ImageType::RAW;
       } else {
         // Compressed data
         imageType = DetermineImageType(descriptor->buffer, descriptor->bufferLength);
         if (imageType != ImageType::UNKNOWN) {
+          if (!descriptor->headerOnly) {
+            EnsureImageTypeIsTrusted(imageType, descriptor->loaders);
+          }
           try {
             vips::VOption *option = GetOptionsForImageType(imageType, descriptor);
             image = VImage::new_from_buffer(descriptor->buffer, descriptor->bufferLength, nullptr, option);
@@ -591,6 +650,9 @@ namespace sharp {
           throw std::runtime_error("Input file is missing: " + descriptor->file);
         }
         if (imageType != ImageType::UNKNOWN) {
+          if (!descriptor->headerOnly) {
+            EnsureImageTypeIsTrusted(imageType, descriptor->loaders);
+          }
           try {
             vips::VOption *option = GetOptionsForImageType(imageType, descriptor);
             image = VImage::new_from_file(descriptor->file.data(), option);
@@ -609,13 +671,23 @@ namespace sharp {
       }
     }
 
-    // Limit input images to a given number of pixels, where pixels = width * height
+    // Limit input image dimensions and channels
     if (descriptor->limitInputPixels > 0 &&
       static_cast<uint64_t>(image.width()) * image.height() > descriptor->limitInputPixels) {
-      throw std::runtime_error("Input image exceeds pixel limit");
+      throw std::runtime_error("Input image exceeds pixel limit of " +
+        std::to_string(descriptor->limitInputPixels) + " pixels");
+    }
+    if (descriptor->limitInputWidth > 0 && static_cast<uint64_t>(image.width()) > descriptor->limitInputWidth) {
+      throw std::runtime_error("Input image exceeds width limit of " +
+        std::to_string(descriptor->limitInputWidth) + " pixels");
+    }
+    if (descriptor->limitInputHeight > 0 && static_cast<uint64_t>(image.height()) > descriptor->limitInputHeight) {
+      throw std::runtime_error("Input image exceeds height limit of " +
+        std::to_string(descriptor->limitInputHeight) + " pixels");
     }
     if (descriptor->limitInputChannels > 0 && static_cast<uint64_t>(image.bands()) > descriptor->limitInputChannels) {
-      throw std::runtime_error("Input image exceeds channel limit");
+      throw std::runtime_error("Input image exceeds channel limit of " +
+        std::to_string(descriptor->limitInputChannels) + " channels");
     }
     return std::make_tuple(image, imageType);
   }
@@ -846,28 +918,26 @@ namespace sharp {
   }
 
   /*
-    Attach an event listener for progress updates, used to detect timeout
+    Attach an event listener for progress updates, used to detect abort
   */
-  void SetTimeout(VImage image, int const seconds) {
-    if (seconds > 0) {
+  void SetAbortFlag(VImage image, std::atomic<int8_t> *abortFlag) {
+    if (abortFlag != nullptr) {
       VipsImage *im = image.get_image();
       if (im->progress_signal == NULL) {
-        int *timeout = VIPS_NEW(im, int);
-        *timeout = seconds;
-        g_signal_connect(im, "eval", G_CALLBACK(VipsProgressCallBack), timeout);
+        g_signal_connect(im, "eval", G_CALLBACK(VipsAbortCallBack), abortFlag);
         vips_image_set_progress(im, true);
       }
     }
   }
 
   /*
-    Event listener for progress updates, used to detect timeout
+    Event listener for progress updates, used to detect abort
   */
-  void VipsProgressCallBack(VipsImage *im, VipsProgress *progress, int *timeout) {
-    if (*timeout > 0 && progress->run >= *timeout) {
+  void VipsAbortCallBack(VipsImage *im, VipsProgress *progress, std::atomic<int8_t> *abortFlag) {
+    if (abortFlag->load(std::memory_order_relaxed) != 0) {
       vips_image_set_kill(im, true);
-      vips_error("timeout", "%d%% complete", progress->percent);
-      *timeout = 0;
+      vips_error("abort", "ran for %d second%s, %d%% complete",
+        progress->run, progress->run == 1 ? "" : "s", progress->percent);
     }
   }
 
@@ -1027,7 +1097,7 @@ namespace sharp {
       .new_from_image(rgba)
       .colourspace(interpretation, VImage::option()->set("source_space", VIPS_INTERPRETATION_sRGB));
     if (premultiply) {
-      pixel = pixel.premultiply();
+      pixel = pixel.premultiply(VImage::option()->set("uchar", true));
     }
     return pixel(0, 0);
   }
@@ -1166,21 +1236,4 @@ namespace sharp {
     return image;
   }
 
-  /*
-    Does this image have a gain map?
-  */
-  bool HasGainMap(VImage image) {
-    return image.get_typeof("gainmap") == VIPS_TYPE_BLOB ||
-      image.get_typeof("gainmap-data") == VIPS_TYPE_BLOB;
-  }
-
-  /*
-    Removes gain map, if any.
-  */
-  VImage RemoveGainMap(VImage image) {
-    VImage copy = image.copy();
-    copy.remove("gainmap");
-    copy.remove("gainmap-data");
-    return copy;
-  }
 }  // namespace sharp

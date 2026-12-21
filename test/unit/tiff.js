@@ -11,11 +11,13 @@ import fixtures from '../fixtures/index.js';
 
 const outputTiff = fixtures.path('output.tiff');
 
+const loaders = ['tiff'];
+
 suite('TIFF', () => {
   test('Load TIFF from Buffer', async (t) => {
     t.plan(5);
     const inputTiffBuffer = await fs.readFile(fixtures.inputTiff);
-    const { data, info } = await sharp(inputTiffBuffer)
+    const { data, info } = await sharp(inputTiffBuffer, { loaders })
       .resize(320, 240)
       .jpeg()
       .toBuffer({ resolveWithObject: true });
@@ -28,13 +30,13 @@ suite('TIFF', () => {
 
   test('Load multi-page TIFF from file', async (t) => {
     t.plan(8);
-    const { data: defaultData, info: defaultInfo } = await sharp(fixtures.inputTiffMultipage) // defaults to page 0
+    const { data: defaultData, info: defaultInfo } = await sharp(fixtures.inputTiffMultipage, { loaders }) // defaults to page 0
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, defaultData.length > 0);
     t.assert.strictEqual(defaultData.length, defaultInfo.size);
     t.assert.strictEqual('jpeg', defaultInfo.format);
-    const { data: scaledData, info: scaledInfo } = await sharp(fixtures.inputTiffMultipage, { page: 1 }) // 50%-scale copy of page 0
+    const { data: scaledData, info: scaledInfo } = await sharp(fixtures.inputTiffMultipage, { loaders, page: 1 }) // 50%-scale copy of page 0
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, scaledData.length > 0);
@@ -47,13 +49,13 @@ suite('TIFF', () => {
   test('Load multi-page TIFF from Buffer', async (t) => {
     t.plan(8);
     const inputTiffBuffer = await fs.readFile(fixtures.inputTiffMultipage);
-    const { data: defaultData, info: defaultInfo } = await sharp(inputTiffBuffer) // defaults to page 0
+    const { data: defaultData, info: defaultInfo } = await sharp(inputTiffBuffer, { loaders }) // defaults to page 0
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, defaultData.length > 0);
     t.assert.strictEqual(defaultData.length, defaultInfo.size);
     t.assert.strictEqual('jpeg', defaultInfo.format);
-    const { data: scaledData, info: scaledInfo } = await sharp(inputTiffBuffer, { page: 1 }) // 50%-scale copy of page 0
+    const { data: scaledData, info: scaledInfo } = await sharp(inputTiffBuffer, { loaders, page: 1 }) // 50%-scale copy of page 0
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, scaledData.length > 0);
@@ -65,7 +67,7 @@ suite('TIFF', () => {
 
   test('Save TIFF to Buffer', async (t) => {
     t.plan(6);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders })
       .resize(320, 240)
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, data.length > 0);
@@ -106,7 +108,7 @@ suite('TIFF', () => {
   test('Not squashing TIFF to a bit depth of 1 should not change the file size', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiff8BitDepth);
-    const info = await sharp(fixtures.inputTiff8BitDepth)
+    const info = await sharp(fixtures.inputTiff8BitDepth, { loaders })
       .toColourspace('b-w') // can only squash 1 band uchar images
       .tiff({
         compression: 'none',
@@ -121,7 +123,7 @@ suite('TIFF', () => {
   test('Squashing TIFF to a bit depth of 1 should significantly reduce file size', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiff8BitDepth);
-    const info = await sharp(fixtures.inputTiff8BitDepth)
+    const info = await sharp(fixtures.inputTiff8BitDepth, { loaders })
       .toColourspace('b-w') // can only squash 1 band uchar images
       .tiff({
         bitdepth: 1,
@@ -143,14 +145,14 @@ suite('TIFF', () => {
 
   test('TIFF setting xres and yres on file', async (t) => {
     t.plan(1);
-    await sharp(fixtures.inputTiff)
+    await sharp(fixtures.inputTiff, { loaders })
       .resize(8, 8)
       .tiff({
         xres: 1000,
         yres: 1000
       })
       .toFile(outputTiff);
-    const { density } = await sharp(outputTiff)
+    const { density } = await sharp(outputTiff, { loaders })
       .metadata();
     t.assert.strictEqual(25400, density);
     return await fs.rm(outputTiff);
@@ -158,21 +160,21 @@ suite('TIFF', () => {
 
   test('TIFF setting xres and yres on buffer', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiff)
+    const data = await sharp(fixtures.inputTiff, { loaders })
       .resize(8, 8)
       .tiff({
         xres: 1000,
         yres: 1000
       })
       .toBuffer();
-    const { density } = await sharp(data)
+    const { density } = await sharp(data, { loaders })
       .metadata();
     t.assert.strictEqual(25400, density);
   });
 
   test('TIFF imputes xres and yres from withMetadataDensity if not explicitly provided', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiff)
+    const data = await sharp(fixtures.inputTiff, { loaders })
       .resize(8, 8)
       .tiff()
       .withMetadata({ density: 600 })
@@ -183,7 +185,7 @@ suite('TIFF', () => {
 
   test('TIFF uses xres and yres over withMetadataDensity if explicitly provided', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiff)
+    const data = await sharp(fixtures.inputTiff, { loaders })
       .resize(8, 8)
       .tiff({ xres: 1000, yres: 1000 })
       .withMetadata({ density: 600 })
@@ -209,7 +211,7 @@ suite('TIFF', () => {
   test('TIFF lzw compression with horizontal predictor shrinks test file', async (t) => {
     t.plan(3);
     const start = await fs.stat(fixtures.inputTiffUncompressed);
-    const info = await sharp(fixtures.inputTiffUncompressed)
+    const info = await sharp(fixtures.inputTiffUncompressed, { loaders })
       .tiff({
         compression: 'lzw',
         predictor: 'horizontal'
@@ -260,7 +262,7 @@ suite('TIFF', () => {
   test('TIFF ccittfax4 compression shrinks b-w test file', async (t) => {
     t.plan(3);
     const start = await fs.stat(fixtures.inputTiff);
-    const info = await sharp(fixtures.inputTiff)
+    const info = await sharp(fixtures.inputTiff, { loaders })
       .toColourspace('b-w')
       .tiff({
         bitdepth: 1,
@@ -303,7 +305,7 @@ suite('TIFF', () => {
   test('TIFF deflate compression with horizontal predictor shrinks test file', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiffUncompressed);
-    const info = await sharp(fixtures.inputTiffUncompressed)
+    const info = await sharp(fixtures.inputTiffUncompressed, { loaders })
       .tiff({
         compression: 'deflate',
         predictor: 'horizontal'
@@ -317,7 +319,7 @@ suite('TIFF', () => {
   test('TIFF deflate compression with float predictor shrinks test file', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiffUncompressed);
-    const info = await sharp(fixtures.inputTiffUncompressed)
+    const info = await sharp(fixtures.inputTiffUncompressed, { loaders })
       .tiff({
         compression: 'deflate',
         predictor: 'float'
@@ -331,7 +333,7 @@ suite('TIFF', () => {
   test('TIFF deflate compression without predictor shrinks test file', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiffUncompressed);
-    const info = await sharp(fixtures.inputTiffUncompressed)
+    const info = await sharp(fixtures.inputTiffUncompressed, { loaders })
       .tiff({
         compression: 'deflate',
         predictor: 'none'
@@ -345,7 +347,7 @@ suite('TIFF', () => {
   test('TIFF jpeg compression shrinks test file', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiffUncompressed);
-    const info = await sharp(fixtures.inputTiffUncompressed)
+    const info = await sharp(fixtures.inputTiffUncompressed, { loaders })
       .tiff({
         compression: 'jpeg'
       })
@@ -442,7 +444,7 @@ suite('TIFF', () => {
   test('TIFF tiled pyramid image without compression enlarges test file', async (t) => {
     t.plan(2);
     const start = await fs.stat(fixtures.inputTiffUncompressed);
-    const info = await sharp(fixtures.inputTiffUncompressed)
+    const info = await sharp(fixtures.inputTiffUncompressed, { loaders })
       .tiff({
         compression: 'none',
         pyramid: true,
@@ -546,12 +548,12 @@ suite('TIFF', () => {
 
   test('TIFF file input with invalid page fails gracefully', async (t) => {
     t.plan(1);
-    await t.assert.rejects(sharp(fixtures.inputTiffMultipage, { page: 2 }).toBuffer());
+    await t.assert.rejects(sharp(fixtures.inputTiffMultipage, { page: 2, loaders }).toBuffer());
   });
 
   test('TIFF buffer input with invalid page fails gracefully', async (t) => {
     t.plan(1);
     const inputTiffBuffer = await fs.readFile(fixtures.inputTiffMultipage);
-    await t.assert.rejects(sharp(inputTiffBuffer, { page: 2 }).toBuffer());
+    await t.assert.rejects(sharp(inputTiffBuffer, { page: 2, loaders }).toBuffer());
   });
 });

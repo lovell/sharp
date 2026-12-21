@@ -18,9 +18,9 @@
 // Verify platform and compiler compatibility
 
 #if (VIPS_MAJOR_VERSION < 8) || \
-  (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION < 18) || \
-  (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION == 18 && VIPS_MICRO_VERSION < 7)
-#error "libvips version 8.18.7+ is required - please see https://sharp.pixelplumbing.com/install"
+  (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION < 19) || \
+  (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION == 19 && VIPS_MICRO_VERSION < 0)
+#error "libvips version 8.19.0+ is required - please see https://sharp.pixelplumbing.com/install"
 #endif
 
 #if defined(__has_include)
@@ -39,6 +39,31 @@ using vips::VImage;
 
 namespace sharp {
 
+  enum class ImageType {
+    JPEG,
+    PNG,
+    WEBP,
+    JP2,
+    TIFF,
+    GIF,
+    SVG,
+    HEIF,
+    PDF,
+    MAGICK,
+    OPENSLIDE,
+    PPM,
+    FITS,
+    EXR,
+    JXL,
+    RAD,
+    DCRAW,
+    UHDR,
+    VIPS,
+    RAW,
+    UNKNOWN,
+    MISSING
+  };
+
   struct InputDescriptor {
     std::string name;
     std::string file;
@@ -46,7 +71,11 @@ namespace sharp {
     char *buffer;
     VipsFailOn failOn;
     uint64_t limitInputPixels;
+    uint64_t limitInputWidth;
+    uint64_t limitInputHeight;
     uint64_t limitInputChannels;
+    bool headerOnly;
+    std::vector<ImageType> loaders;
     bool unlimited;
     VipsAccess access;
     size_t bufferLength;
@@ -88,6 +117,7 @@ namespace sharp {
     VipsAlign joinHalign;
     VipsAlign joinValign;
     std::string svgStylesheet;
+    double svgScale;
     bool svgHighBitdepth;
     int tiffSubifd;
     int openSlideLevel;
@@ -99,7 +129,10 @@ namespace sharp {
       buffer(nullptr),
       failOn(VIPS_FAIL_ON_WARNING),
       limitInputPixels(0x3FFF * 0x3FFF),
+      limitInputWidth(0x3FFF),
+      limitInputHeight(0x3FFF),
       limitInputChannels(5),
+      headerOnly(false),
       unlimited(false),
       access(VIPS_ACCESS_SEQUENTIAL),
       bufferLength(0),
@@ -136,6 +169,7 @@ namespace sharp {
       joinBackground{ 0.0, 0.0, 0.0, 255.0 },
       joinHalign(VIPS_ALIGN_LOW),
       joinValign(VIPS_ALIGN_LOW),
+      svgScale(1.0),
       svgHighBitdepth(false),
       tiffSubifd(-1),
       openSlideLevel(0),
@@ -162,31 +196,6 @@ namespace sharp {
 
   // Create an InputDescriptor instance from a Napi::Object describing an input image
   InputDescriptor* CreateInputDescriptor(Napi::Object input);
-
-  enum class ImageType {
-    JPEG,
-    PNG,
-    WEBP,
-    JP2,
-    TIFF,
-    GIF,
-    SVG,
-    HEIF,
-    PDF,
-    MAGICK,
-    OPENSLIDE,
-    PPM,
-    FITS,
-    EXR,
-    JXL,
-    RAD,
-    DCRAW,
-    UHDR,
-    VIPS,
-    RAW,
-    UNKNOWN,
-    MISSING
-  };
 
   enum class Canvas {
       CROP,
@@ -339,14 +348,14 @@ namespace sharp {
   std::string VipsWarningPop();
 
   /*
-    Attach an event listener for progress updates, used to detect timeout
+    Attach an event listener for progress updates, used to detect abort
   */
-  void SetTimeout(VImage image, int const timeoutSeconds);
+  void SetAbortFlag(VImage image, std::atomic<int8_t> *abortFlag);
 
   /*
-    Event listener for progress updates, used to detect timeout
+    Event listener for progress updates, used to detect abort
   */
-  void VipsProgressCallBack(VipsImage *image, VipsProgress *progress, int *timeoutSeconds);
+  void VipsAbortCallBack(VipsImage *image, VipsProgress *progress, std::atomic<int8_t> *abortFlag);
 
   /*
     Calculate the (left, top) coordinates of the output image
@@ -405,16 +414,6 @@ namespace sharp {
     Ensure decoding remains sequential.
   */
   VImage StaySequential(VImage image, bool condition = true);
-
-  /*
-    Does this image have a gain map?
-  */
-  bool HasGainMap(VImage image);
-
-  /*
-    Removes gain map, if any.
-  */
-  VImage RemoveGainMap(VImage image);
 
 }  // namespace sharp
 

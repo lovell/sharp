@@ -44,7 +44,7 @@ suite('Colour space conversion', () => {
 
   test('From 1-bit TIFF to sRGB WebP', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiff)
+    const data = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(8, 8)
       .webp()
       .toBuffer();
@@ -103,7 +103,7 @@ suite('Colour space conversion', () => {
 
   test('CMYK profile to CMYK profile conversion using perceptual intent', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiffFogra)
+    const data = await sharp(fixtures.inputTiffFogra, { loaders: ['tiff'] })
       .resize(320, 240)
       .toColourspace('cmyk')
       .pipelineColourspace('cmyk')
@@ -120,7 +120,7 @@ suite('Colour space conversion', () => {
 
   test('CMYK profile to CMYK profile with negate', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputTiffFogra)
+    const { data, info } = await sharp(fixtures.inputTiffFogra, { loaders: ['tiff'] })
       .resize(320, 240)
       .toColourspace('cmyk')
       .pipelineColourspace('cmyk')
@@ -159,6 +159,21 @@ suite('Colour space conversion', () => {
     t.assert.strictEqual(r, 255);
     t.assert.strictEqual(g, 0);
     t.assert.strictEqual(b, 0);
+  });
+
+  test('Convert 16-bit P3 to 8-bit sRGB', async (t) => {
+    t.plan(3);
+    const input = await sharp(fixtures.inputPngP3)
+      .toColourspace('rgb16')
+      .withIccProfile('p3')
+      .png()
+      .toBuffer();
+    const [r, g, b] = await sharp(input)
+      .raw()
+      .toBuffer();
+    t.assert.strictEqual(r, 254);
+    t.assert.strictEqual(g, 6);
+    t.assert.strictEqual(b, 3);
   });
 
   test('Passthrough P3', async (t) => {

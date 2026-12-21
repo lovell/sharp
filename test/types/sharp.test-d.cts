@@ -3,7 +3,7 @@
 
 import { createReadStream, createWriteStream } from 'node:fs';
 
-import sharp from '../../dist/index.cjs';
+import sharp from '../../lib/index.js';
 
 const input: Buffer = Buffer.alloc(0);
 const readableStream: NodeJS.ReadableStream = createReadStream(input);
@@ -197,6 +197,11 @@ sharp(input)
   });
 
 sharp(input).resize({ kernel: 'mks2013' });
+sharp(input).resize({
+  position: sharp.strategy.specific,
+  positionX: 123,
+  positionY: 456
+});
 
 transformer = sharp()
   .resize(200, 200, {
@@ -543,7 +548,9 @@ sharp('input.tiff').jxl().toFile('out.jxl');
 sharp('input.tiff').jxl({ distance: 15.0 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ quality: 50 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ decodingTier: 4 }).toFile('out.jxl');
+sharp('input.tiff').jxl({ bitdepth: 10 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ lossless: true }).toFile('out.jxl');
+sharp('input.tiff').jxl({ progressive: true }).toFile('out.jxl');
 sharp('input.tiff').jxl({ effort: 7 }).toFile('out.jxl');
 
 // Support webp options
@@ -702,6 +709,9 @@ sharp(input)
   .withIccProfile('filename')
   .withIccProfile('filename', { attach: false });
 
+sharp(input).keepGainMap().resize({ width: 64 });
+sharp(input).withGainMap();
+
 // Added missing types for OverlayOptions
 // https://github.com/lovell/sharp/pull/4048
 sharp(input).composite([
@@ -740,6 +750,7 @@ sharp({ jp2: { oneshot: false } });
 sharp({ svg: { stylesheet: 'test' }});
 sharp({ svg: { highBitdepth: true }});
 sharp({ svg: { highBitdepth: false }});
+sharp({ svg: { scale: 2 } });
 
 // Raw input options
 const raw: sharp.Raw = { width: 1, height: 1, channels: 3 };
@@ -819,5 +830,27 @@ sharp().metadata().then((metadata: sharp.Metadata) => {
 });
 
 // @ts-expect-error
-import { sharp as fail } from '../../dist/index.cjs';
+import { sharp as fail } from '../../lib/index.js';
 fail();
+
+const { signal } = new AbortController();
+sharp().toFile('output.jpg', { signal });
+sharp().toBuffer({ signal });
+sharp().toUint8Array({ signal });
+
+// @ts-expect-error
+sharp().toFile('output.jpg', { signal, resolveWithObject: true });
+// @ts-expect-error
+sharp().toBuffer({ signal, resolveWithObject: false });
+// @ts-expect-error
+sharp().toUint8Array({ signal, resolveWithObject: true });
+// @ts-expect-error
+sharp().toFile('output.jpg', { signal }, () => {});
+// @ts-expect-error
+sharp().toBuffer({ signal }, () => {});
+
+sharp.loaders.trusted.includes('jpeg');
+sharp({ loaders: ['jpeg'] });
+sharp({ loaders: [...sharp.loaders.trusted, 'jxl'] });
+// @ts-expect-error
+sharp({ loaders: ['invalid'] });

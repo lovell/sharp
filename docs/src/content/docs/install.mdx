@@ -2,6 +2,8 @@
 title: Installation
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 Works with your choice of JavaScript package manager.
 
 :::caution
@@ -12,30 +14,43 @@ If a package manager lockfile must support multiple platforms,
 please see the [cross-platform](#cross-platform) section
 to help decide which package manager is appropriate.
 
+<Tabs>
+<TabItem label="npm">
 ```sh frame="none"
 npm install sharp
 ```
-
+</TabItem>
+<TabItem label="pnpm">
 ```sh frame="none"
 pnpm add sharp
 ```
-
+</TabItem>
+<TabItem label="yarn">
 ```sh frame="none"
 yarn add sharp
 ```
-
+</TabItem>
+<TabItem label="bun">
 ```sh frame="none"
 bun add sharp
 ```
-
+</TabItem>
+<TabItem label="deno">
 ```sh frame="none"
 deno add --quiet npm:sharp
 deno run --allow-env --allow-ffi --allow-read --allow-sys ...
 ```
+</TabItem>
+<TabItem label="vlt">
+```sh frame="none"
+vlt install sharp
+```
+</TabItem>
+</Tabs>
 
 ## Prerequisites
 
-* Node-API v9 compatible runtime e.g. Node.js ^20.19.0 || >= 22.12.0.
+* Node-API v10 compatible runtime e.g. Node.js >= 22.21.0.
 
 ## Prebuilt binaries
 
@@ -43,19 +58,18 @@ Ready-compiled sharp and libvips binaries are provided for use on the most commo
 
 * macOS x64 (>= 10.15)
 * macOS ARM64
-* Linux ARM (glibc >= 2.36)
+* Linux ARM (WebAssembly)
 * Linux ARM64 (glibc >= 2.28, musl >= 1.2.5)
 * Linux RISC-V 64-bit (glibc >= 2.41)
 * Linux ppc64 (glibc >= 2.36)
 * Linux s390x (glibc >= 2.36)
 * Linux x64 (glibc >= 2.28, musl >= 1.2.5, CPU with SSE4.2)
 * Windows x64
-* Windows x86 (deprecated, Node.js 20 only)
 * Windows ARM64
 * FreeBSD (WebAssembly)
 
 This provides support for the
-JPEG, PNG, Ultra HDR, WebP, AVIF, TIFF, GIF and SVG (input) image formats.
+JPEG, PNG, Ultra HDR, WebP, AVIF, JPEG-XL, TIFF, GIF and SVG (input) image formats.
 
 ## Cross-platform
 
@@ -173,6 +187,10 @@ depending on the chosen architecture.
 When building your deployment package on a machine that differs from the target architecture,
 see the [cross-platform](#cross-platform) section to help decide which package manager is appropriate
 and how to configure it.
+
+For a complete example, the AWS
+[S3 to Lambda image resizing pattern](https://github.com/aws-samples/serverless-patterns/tree/main/s3-lambda-resizing/nodejs/sam)
+installs the linux-x64 binaries at build time using these flags.
 
 Some package managers use symbolic links
 but AWS Lambda does not support these within deployment packages.

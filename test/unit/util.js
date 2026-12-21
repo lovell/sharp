@@ -7,10 +7,7 @@ import { suite, test } from 'node:test';
 import semver from 'semver';
 
 import sharp from '../../lib/index.js';
-import libvips from '../../lib/libvips.js'
-
-// vips_cache_set_max_mem takes a size_t, so the 4096MB byte count overflows on 32-bit
-const is64bit = !['arm', 'ia32', 'wasm32'].includes(libvips.buildPlatformArch().split('-').pop());
+import libvips from '../../lib/libvips.js';
 
 suite('Utilities', () => {
   suite('Cache', () => {
@@ -62,7 +59,7 @@ suite('Utilities', () => {
       t.assert.strictEqual(cache.items.max, 1000);
     });
     test('Can be set to a memory maximum of 4096MB', (t) => {
-      if (!is64bit) {
+      if (libvips.buildPlatformArch() === 'wasm32') {
         return t.skip();
       }
       t.plan(1);

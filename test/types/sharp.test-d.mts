@@ -197,6 +197,11 @@ sharp(input)
   });
 
 sharp(input).resize({ kernel: 'mks2013' });
+sharp(input).resize({
+  position: sharp.strategy.specific,
+  positionX: 123,
+  positionY: 456
+});
 
 transformer = sharp()
   .resize(200, 200, {
@@ -543,7 +548,9 @@ sharp('input.tiff').jxl().toFile('out.jxl');
 sharp('input.tiff').jxl({ distance: 15.0 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ quality: 50 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ decodingTier: 4 }).toFile('out.jxl');
+sharp('input.tiff').jxl({ bitdepth: 10 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ lossless: true }).toFile('out.jxl');
+sharp('input.tiff').jxl({ progressive: true }).toFile('out.jxl');
 sharp('input.tiff').jxl({ effort: 7 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ loop: 3 }).toFile('out.jxl');
 sharp('input.tiff').jxl({ delay: [100, 200] }).toFile('out.jxl');
@@ -704,6 +711,9 @@ sharp(input)
   .withIccProfile('filename')
   .withIccProfile('filename', { attach: false });
 
+sharp(input).keepGainMap().resize({ width: 64 });
+sharp(input).withGainMap();
+
 // Added missing types for OverlayOptions
 // https://github.com/lovell/sharp/pull/4048
 sharp(input).composite([
@@ -742,6 +752,7 @@ sharp({ jp2: { oneshot: false } });
 sharp({ svg: { stylesheet: 'test' }});
 sharp({ svg: { highBitdepth: true }});
 sharp({ svg: { highBitdepth: false }});
+sharp({ svg: { scale: 2 } });
 
 // Raw input options
 const raw: Raw = { width: 1, height: 1, channels: 3 };
@@ -823,3 +834,14 @@ sharp().metadata().then((metadata: Metadata) => {
 // @ts-expect-error
 import { sharp as fail } from '../../';
 fail();
+
+const { signal } = new AbortController();
+sharp().toFile('output.jpg', { signal });
+sharp().toBuffer({ signal });
+sharp().toUint8Array({ signal });
+
+sharp.loaders.trusted.includes('jpeg');
+sharp({ loaders: ['jpeg'] });
+sharp({ loaders: [...sharp.loaders.trusted, 'jxl'] });
+// @ts-expect-error
+sharp({ loaders: ['invalid'] });

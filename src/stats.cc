@@ -48,8 +48,8 @@ class StatsWorker : public Napi::AsyncWorker {
         int const bands = image.bands();
         for (int b = 1; b <= bands; b++) {
           ChannelStats cStats(
-            static_cast<int>(stats.getpoint(STAT_MIN_INDEX, b).front()),
-            static_cast<int>(stats.getpoint(STAT_MAX_INDEX, b).front()),
+            stats.getpoint(STAT_MIN_INDEX, b).front(),
+            stats.getpoint(STAT_MAX_INDEX, b).front(),
             stats.getpoint(STAT_SUM_INDEX, b).front(),
             stats.getpoint(STAT_SQ_SUM_INDEX, b).front(),
             stats.getpoint(STAT_MEAN_INDEX, b).front(),
@@ -60,7 +60,7 @@ class StatsWorker : public Napi::AsyncWorker {
             static_cast<int>(stats.getpoint(STAT_MAXY_INDEX, b).front()));
           baton->channelStats.push_back(cStats);
         }
-        // Image is not opaque when alpha layer is present and contains a non-mamixa value
+        // Image is not opaque when alpha layer is present and contains a non-maxima value
         if (image.has_alpha()) {
           double const minAlpha = static_cast<double>(stats.getpoint(STAT_MIN_INDEX, bands).front());
           if (minAlpha != vips_interpretation_max_alpha(image.interpretation())) {
@@ -93,7 +93,17 @@ class StatsWorker : public Napi::AsyncWorker {
         baton->dominantGreen = dy * 16 + 8;
         baton->dominantBlue = dz * 16 + 8;
       } catch (std::runtime_error const &err) {
-        (baton->err).append(err.what());
+        char const *what = err.what();
+        if (what && what[0]) {
+          (baton->err).append(what);
+        } else {
+          if (baton->input->failOn == VIPS_FAIL_ON_WARNING) {
+            (baton->err).append("Warning treated as error due to failOn setting");
+            baton->errUseWarning = true;
+          } else {
+            (baton->err).append("Unknown error");
+          }
+        }
       }
     }
 
@@ -109,7 +119,11 @@ class StatsWorker : public Napi::AsyncWorker {
     // Handle warnings
     std::string warning = sharp::VipsWarningPop();
     while (!warning.empty()) {
-      debuglog.SHARP_CALLBACK_FN_NAME(Receiver().Value(), { Napi::String::New(env, warning) });
+      if (baton->errUseWarning) {
+        (baton->err).append("\n").append(warning);
+      } else {
+        debuglog.SHARP_CALLBACK_FN_NAME(Receiver().Value(), { Napi::String::New(env, warning) });
+      }
       warning = sharp::VipsWarningPop();
     }
     if (baton->err.empty()) {

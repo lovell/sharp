@@ -1774,21 +1774,48 @@ suite('Image metadata', () => {
       t.plan(1);
       t.assert.throws(() => sharp().withMetadata({ density: -1 }));
     });
+    test('Out of range density', (t) => {
+      t.plan(1);
+      t.assert.throws(() => sharp().withMetadata({ density: 100001 }), /Expected number between 1 and 100000 for density but received 100001 of type number/);
+    });
     test('Non string icc', (t) => {
       t.plan(1);
       t.assert.throws(() => sharp().withMetadata({ icc: true }));
     });
     test('Non object exif', (t) => {
       t.plan(1);
-      t.assert.throws(() => sharp().withMetadata({ exif: false }));
+      t.assert.throws(
+        () => sharp().withExif(false),
+        /Expected object for exif but received false of type boolean/
+      );
+    });
+    test('Non IFD-prefixed key in object exif', (t) => {
+      t.plan(1);
+      t.assert.throws(
+        () => sharp().withExif({ fail: false }),
+        /Expected object with IFD-prefixed string keys for exif/
+      );
     });
     test('Non string value in object exif', (t) => {
       t.plan(1);
-      t.assert.throws(() => sharp().withMetadata({ exif: { ifd0: false } }));
+      t.assert.throws(
+        () => sharp().withExif({ ifd0: false }),
+        /Expected object for ifd0 but received false of type boolean/
+      );
+    });
+    test('Non string key in nested object exif', (t) => {
+      t.plan(1);
+      t.assert.throws(
+        () => sharp().withExif({ ifd0: { 1: false } }),
+        /Expected string for ifd0.1 but received false of type boolean/
+      );
     });
     test('Non string value in nested object exif', (t) => {
       t.plan(1);
-      t.assert.throws(() => sharp().withMetadata({ exif: { ifd0: { fail: false } } }));
+      t.assert.throws(
+        () => sharp().withExif({ ifd0: { fail: false } }),
+        /Expected string for ifd0.fail but received false of type boolean/
+      );
     });
     test('withIccProfile invalid profile', (t) => {
       t.plan(1);
@@ -1804,11 +1831,15 @@ suite('Image metadata', () => {
     });
     test('withDensity missing density', (t) => {
       t.plan(1);
-      t.assert.throws(() => sharp().withDensity(), /Expected positive number for density but received undefined of type undefined/);
+      t.assert.throws(() => sharp().withDensity(), /Expected number between 1 and 100000 for density but received undefined of type undefined/);
     });
     test('withDensity invalid density', (t) => {
       t.plan(1);
-      t.assert.throws(() => sharp().withDensity('invalid'), /Expected positive number for density but received invalid of type string/);
+      t.assert.throws(() => sharp().withDensity('invalid'), /Expected number between 1 and 100000 for density but received invalid of type string/);
+    });
+    test('withDensity out of range density', (t) => {
+      t.plan(1);
+      t.assert.throws(() => sharp().withDensity(100001), /Expected number between 1 and 100000 for density but received 100001 of type number/);
     });
   });
 });

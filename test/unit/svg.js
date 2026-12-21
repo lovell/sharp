@@ -9,10 +9,12 @@ import { suite, test } from 'node:test';
 import sharp from '../../lib/index.js';
 import fixtures from '../fixtures/index.js';
 
+const loaders = ['svg'];
+
 suite('SVG input', () => {
   test('Convert SVG to PNG at default 72DPI', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputSvg)
+    const { data, info } = await sharp(fixtures.inputSvg, { loaders })
       .resize(1024)
       .extract({ left: 290, top: 760, width: 40, height: 40 })
       .toFormat('png')
@@ -28,7 +30,7 @@ suite('SVG input', () => {
 
   test('Convert SVG to PNG at 1200DPI', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputSvg, { density: 1200 })
+    const { data, info } = await sharp(fixtures.inputSvg, { density: 1200, loaders })
       .resize(1024)
       .extract({ left: 290, top: 760, width: 40, height: 40 })
       .toFormat('png')
@@ -47,7 +49,7 @@ suite('SVG input', () => {
     const size = 1024;
     const metadata = await sharp(fixtures.inputSvgSmallViewBox).metadata();
     const density = (size / Math.max(metadata.width, metadata.height)) * metadata.density;
-    const { data, info } = await sharp(fixtures.inputSvgSmallViewBox, { density })
+    const { data, info } = await sharp(fixtures.inputSvgSmallViewBox, { density, loaders })
       .resize(size)
       .toFormat('png')
       .toBuffer({ resolveWithObject: true });
@@ -58,10 +60,33 @@ suite('SVG input', () => {
     t.assert.strictEqual(9216, (await sharp(data).metadata()).density);
   });
 
+  test('Set rendering scale factor', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputSvg, { svg: { scale: 2 }, loaders })
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual('png', metadata.format);
+    t.assert.strictEqual(200, metadata.width);
+    t.assert.strictEqual(200, metadata.height);
+  });
+
+  test('Set rendering scale factor and resize', async (t) => {
+    t.plan(3);
+    const data = await sharp(fixtures.inputSvg, { svg: { scale: 0.5 }, loaders })
+      .resize(16)
+      .toBuffer();
+
+    const metadata = await sharp(data).metadata();
+    t.assert.strictEqual('png', metadata.format);
+    t.assert.strictEqual(16, metadata.width);
+    t.assert.strictEqual(16, metadata.height);
+  });
+
   test('Convert SVG to PNG utilizing scale-on-load', async (t) => {
     t.plan(4);
     const size = 1024;
-    const { data, info } = await sharp(fixtures.inputSvgSmallViewBox)
+    const { data, info } = await sharp(fixtures.inputSvgSmallViewBox, { loaders })
       .resize(size)
       .toFormat('png')
       .toBuffer({ resolveWithObject: true });
@@ -74,21 +99,21 @@ suite('SVG input', () => {
 
   test('Convert SVG to PNG at 14.4DPI', async (t) => {
     t.plan(3);
-    const { data, info } = await sharp(fixtures.inputSvg, { density: 14.4 })
+    const { data, info } = await sharp(fixtures.inputSvgUnits, { density: 14.4, loaders })
       .toFormat('png')
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual('png', info.format);
-    t.assert.strictEqual(20, info.width);
-    t.assert.strictEqual(20, info.height);
+    t.assert.strictEqual(57, info.width);
+    t.assert.strictEqual(57, info.height);
     if (fixtures.isLittleEndian) {
       await fixtures.assertSimilar(fixtures.expected('svg14.4.png'), data);
     }
   });
 
-  test('Convert SVG with embedded images to PNG, respecting dimensions, autoconvert to PNG', async (t) => {
+  test('Convert SVG with embedded images to PNG, respecting dimensions', async (t) => {
     if (fixtures.isLsan) return t.skip('LSAN');
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputSvgWithEmbeddedImages)
+    const { data, info } = await sharp(fixtures.inputSvgWithEmbeddedImages, { loaders })
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual('png', info.format);
     t.assert.strictEqual(480, info.width);
@@ -105,7 +130,7 @@ suite('SVG input', () => {
         <image width="294" height="240" xlink:href="data:image/png;base64,${truncatedPng.toString('base64')}"/>
       </svg>`;
 
-    const { info } = await sharp(Buffer.from(svg)).toBuffer({ resolveWithObject: true });
+    const { info } = await sharp(Buffer.from(svg), { loaders }).toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(info.format, 'png');
     t.assert.strictEqual(info.width, 294);
     t.assert.strictEqual(info.height, 240);
@@ -120,7 +145,7 @@ suite('SVG input', () => {
       </svg>`;
     const stylesheet = 'circle { fill: red }';
 
-    const [r, g, b, a] = await sharp(Buffer.from(svg), { svg: { stylesheet } })
+    const [r, g, b, a] = await sharp(Buffer.from(svg), { svg: { stylesheet }, loaders })
       .extract({ left: 5, top: 5, width: 1, height: 1 })
       .raw()
       .toBuffer();
@@ -135,7 +160,7 @@ suite('SVG input', () => {
   test('Invalid stylesheet input option throws', (t) => {
     t.plan(1);
     t.assert.throws(
-      () => sharp({ svg: { stylesheet: 123 } }),
+      () => sharp({ svg: { stylesheet: 123 }, loaders }),
       /Expected string for svg\.stylesheet but received 123 of type number/
     );
   });
@@ -143,30 +168,40 @@ suite('SVG input', () => {
   test('Valid highBitdepth input option does not throw', (t) => {
     t.plan(1);
     t.assert.doesNotThrow(
-      () => sharp({ svg: { highBitdepth: true } })
+      () => sharp({ svg: { highBitdepth: true }, loaders })
     );
   });
 
   test('Invalid highBitdepth input option throws', (t) => {
     t.plan(1);
     t.assert.throws(
-      () => sharp({ svg: { highBitdepth: 123 } }),
+      () => sharp({ svg: { highBitdepth: 123 }, loaders }),
       /Expected boolean for svg\.highBitdepth but received 123 of type number/
+    );
+  });
+
+  test('Invalid scale input option throws', (t) => {
+    t.plan(1);
+    t.assert.throws(
+      () => sharp({ svg: { scale: true } }),
+      /Expected positive number <= 100000 for svg\.scale but received true of type boolean/
     );
   });
 
   test('Fails to render SVG larger than 32767x32767', async (t) => {
     t.plan(1);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32768" height="1" />';
     await t.assert.rejects(
-      () => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32768" height="1" />')).toBuffer(),
+      () => sharp(Buffer.from(svg), { limitInputWidth: false, loaders }).toBuffer(),
       /Input SVG image exceeds 32767x32767 pixel limit/
     );
   });
 
   test('Fails to render scaled SVG larger than 32767x32767', async (t) => {
     t.plan(1);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32767" height="1" />';
     await t.assert.rejects(
-      () => sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32767" height="1" />')).resize(32768).toBuffer(),
+      () => sharp(Buffer.from(svg), { limitInputWidth: false, loaders }).resize(32768).toBuffer(),
       /Input SVG image will exceed 32767x32767 pixel limit when scaled/
     );
   });
@@ -174,7 +209,7 @@ suite('SVG input', () => {
   test('Detects SVG passed as a string', async (t) => {
     t.plan(1);
     await t.assert.rejects(
-      () => sharp('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toBuffer(),
+      () => sharp('<svg xmlns="http://www.w3.org/2000/svg"></svg>', { loaders }).toBuffer(),
       /Input file is missing, did you mean/
     );
   });

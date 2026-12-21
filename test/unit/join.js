@@ -124,12 +124,53 @@ suite('Join input images together', () => {
       /Expected integer between 0 and 100000 for join.shim but received -1 of type number/
     );
   });
+  test('Animated with across throws', (t) => {
+    t.plan(2);
+    t.assert.throws(
+      () => sharp([fixtures.inputJpg, fixtures.inputJpg], { join: { animated: true, across: 2 } }),
+      /Expected neither join.across nor join.shim when join.animated is set/
+    );
+    t.assert.doesNotThrow(
+      () => sharp([fixtures.inputJpg, fixtures.inputJpg], { join: { animated: true, across: 1 } })
+    );
+  });
+  test('Animated with shim throws', (t) => {
+    t.plan(2);
+    t.assert.throws(
+      () => sharp([fixtures.inputJpg, fixtures.inputJpg], { join: { animated: true, shim: 4 } }),
+      /Expected neither join.across nor join.shim when join.animated is set/
+    );
+    t.assert.doesNotThrow(
+      () => sharp([fixtures.inputJpg, fixtures.inputJpg], { join: { animated: true, shim: 0 } })
+    );
+  });
   test('Invalid halign', (t) => {
     t.plan(1);
     t.assert.throws(
       () => sharp([fixtures.inputJpg, fixtures.inputJpg], { join: { halign: 'fail' } }),
       /Expected valid alignment for join.halign but received fail of type string/
     );
+  });
+  test('Limits apply to each image being joined', async (t) => {
+    t.plan(2);
+    await t.assert.rejects(
+      () => sharp([fixtures.inputJpg, fixtures.inputJpg], { limitInputPixels: 1 }).toBuffer(),
+      /Input image exceeds pixel limit/
+    );
+    await t.assert.rejects(
+      () => sharp([fixtures.inputJpg, fixtures.inputJpg], { limitInputChannels: 1 }).toBuffer(),
+      /Input image exceeds channel limit/
+    );
+  });
+  test('Input options apply to each image being joined', async (t) => {
+    t.plan(2);
+    await t.assert.rejects(
+      () => sharp([fixtures.inputJpgTruncated, fixtures.inputJpg]).toBuffer(),
+      /VipsJpeg: premature end of/
+    );
+    const { info } = await sharp([fixtures.inputJpgTruncated, fixtures.inputJpg], { failOn: 'none' })
+      .toBuffer({ resolveWithObject: true });
+    t.assert.strictEqual(info.format, 'png');
   });
   test('Invalid valign', (t) => {
     t.plan(1);

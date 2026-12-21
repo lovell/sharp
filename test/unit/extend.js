@@ -129,7 +129,7 @@ suite('Extend', () => {
       .tiff()
       .toBuffer();
 
-    const data = await sharp(multiPageTiff, { pages: -1 })
+    const data = await sharp(multiPageTiff, { animated: true, loaders: ['tiff'] })
       .extend({
         background: 'red',
         top: 1
@@ -153,6 +153,13 @@ suite('Extend', () => {
     t.assert.throws(
       () => sharp().extend(-1),
       /Expected integer between 1 and 100000000 for extend but received -1 of type number/
+    );
+  });
+  test('null fails', (t) => {
+    t.plan(1);
+    t.assert.throws(
+      () => sharp().extend(null),
+      /Expected integer or object for extend but received null of type object/
     );
   });
   test('too large fails', (t) => {

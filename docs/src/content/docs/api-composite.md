@@ -18,7 +18,8 @@ The `blend` option can be one of `clear`, `source`, `over`, `in`, `out`, `atop`,
 `dest`, `dest-over`, `dest-in`, `dest-out`, `dest-atop`,
 `xor`, `add`, `saturate`, `multiply`, `screen`, `overlay`, `darken`, `lighten`,
 `colour-dodge`, `color-dodge`, `colour-burn`,`color-burn`,
-`hard-light`, `soft-light`, `difference`, `exclusion`.
+`hard-light`, `soft-light`, `difference`, `exclusion`,
+`hue`, `saturation`, `colour`, `luminosity`.
 
 More information about blend modes can be found at
 https://www.libvips.org/API/current/enum.BlendMode.html
@@ -66,6 +67,8 @@ and https://www.cairographics.org/operators/
 | [images[].animated] | <code>boolean</code> | <code>false</code> | Set to `true` to read all frames/pages of an animated image. |
 | [images[].failOn] | <code>string</code> | <code>&quot;&#x27;warning&#x27;&quot;</code> | @see [constructor parameters](/api-constructor/) |
 | [images[].limitInputPixels] | <code>number</code> \| <code>boolean</code> | <code>268402689</code> | @see [constructor parameters](/api-constructor/) |
+| [images[].limitInputWidth] | <code>number</code> \| <code>boolean</code> | <code>16383</code> | @see [constructor parameters](/api-constructor/) |
+| [images[].limitInputHeight] | <code>number</code> \| <code>boolean</code> | <code>16383</code> | @see [constructor parameters](/api-constructor/) |
 | [images[].limitInputChannels] | <code>number</code> \| <code>boolean</code> | <code>5</code> | @see [constructor parameters](/api-constructor/) |
 
 **Example**  

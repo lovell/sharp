@@ -66,6 +66,8 @@ struct PipelineBaton {
   VipsKernel kernel;
   sharp::Canvas canvas;
   int position;
+  int positionX;
+  int positionY;
   std::vector<double> resizeBackground;
   bool hasCropOffset;
   int cropOffsetLeft;
@@ -201,8 +203,10 @@ struct PipelineBaton {
   std::string heifTune;
   double jxlDistance;
   int jxlDecodingTier;
+  int jxlBitdepth;
   int jxlEffort;
   bool jxlLossless;
+  bool jxlProgressive;
   VipsBandFormat rawDepth;
   std::string err;
   bool errUseWarning;
@@ -215,7 +219,7 @@ struct PipelineBaton {
   std::string withXmp;
   bool withGainMap;
   bool keepGainMap;
-  int timeoutSeconds;
+  std::atomic<int8_t> *abortFlag;
   std::vector<double> convKernel;
   int convKernelWidth;
   int convKernelHeight;
@@ -257,6 +261,8 @@ struct PipelineBaton {
     kernel(VIPS_KERNEL_LANCZOS3),
     canvas(sharp::Canvas::CROP),
     position(0),
+    positionX(0),
+    positionY(0),
     resizeBackground{ 0.0, 0.0, 0.0, 255.0 },
     hasCropOffset(false),
     cropOffsetLeft(0),
@@ -385,8 +391,10 @@ struct PipelineBaton {
     heifTune("auto"),
     jxlDistance(1.0),
     jxlDecodingTier(0),
+    jxlBitdepth(8),
     jxlEffort(7),
     jxlLossless(false),
+    jxlProgressive(false),
     rawDepth(VIPS_FORMAT_UCHAR),
     errUseWarning(false),
     keepMetadata(0),
@@ -395,7 +403,7 @@ struct PipelineBaton {
     withExifMerge(true),
     withGainMap(false),
     keepGainMap(false),
-    timeoutSeconds(0),
+    abortFlag(nullptr),
     convKernelWidth(0),
     convKernelHeight(0),
     convKernelScale(0.0),

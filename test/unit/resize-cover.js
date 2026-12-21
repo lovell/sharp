@@ -234,19 +234,31 @@ suite('Resize fit=cover', () => {
   });
 
   test('Invalid position values fail', (t) => {
-    t.plan(4);
-    t.assert.throws(() => {
-      sharp().resize(null, null, { fit: 'cover', position: 9 });
-    }, /Expected valid position\/gravity\/strategy for position but received 9 of type number/);
-    t.assert.throws(() => {
-      sharp().resize(null, null, { fit: 'cover', position: 1.1 });
-    }, /Expected valid position\/gravity\/strategy for position but received 1.1 of type number/);
-    t.assert.throws(() => {
-      sharp().resize(null, null, { fit: 'cover', position: -1 });
-    }, /Expected valid position\/gravity\/strategy for position but received -1 of type number/);
-    t.assert.throws(() => {
-      sharp().resize(null, null, { fit: 'cover', position: 'zoinks' }).crop();
-    }, /Expected valid position\/gravity\/strategy for position but received zoinks of type string/);
+    t.plan(6);
+    t.assert.throws(
+      () => sharp().resize({ fit: 'cover', position: 9 }),
+      /Expected valid position\/gravity\/strategy for position but received 9 of type number/
+    );
+    t.assert.throws(
+      () => sharp().resize({ fit: 'cover', position: 1.1 }),
+      /Expected valid position\/gravity\/strategy for position but received 1\.1 of type number/
+    );
+    t.assert.throws(
+      () => sharp().resize({ fit: 'cover', position: -1 }),
+      /Expected valid position\/gravity\/strategy for position but received -1 of type number/
+    );
+    t.assert.throws(
+      () => sharp().resize({ fit: 'cover', position: 'zoinks' }),
+      /Expected valid position\/gravity\/strategy for position but received zoinks of type string/
+    );
+    t.assert.throws(
+      () => sharp().resize({ fit: 'cover', position: 'specific', positionX: -1 }),
+      /Expected integer between 0 and 100000000 for positionX but received -1 of type number/
+    );
+    t.assert.throws(
+      () => sharp().resize({ fit: 'cover', position: 'specific', positionY: 1.1 }),
+      /Expected integer between 0 and 100000000 for positionY but received 1\.1 of type number/
+    );
   });
 
   test('Uses default value when none specified', (t) => {
@@ -444,6 +456,55 @@ suite('Resize fit=cover', () => {
           width: 100,
           height: 8,
           position: sharp.strategy.attention
+        })
+        .toBuffer(),
+      /Resize strategy is not supported for multi-page images/
+      );
+    });
+  });
+
+  suite('Specific strategy', () => {
+    test('JPEG', async (t) => {
+      t.plan(4);
+      const { info } = await sharp(fixtures.inputJpg)
+        .resize(80, 320, {
+          fit: 'cover',
+          position: sharp.strategy.specific,
+          positionX: 100,
+          positionY: 200
+        })
+        .toBuffer({ resolveWithObject: true });
+
+      t.assert.strictEqual(80, info.width);
+      t.assert.strictEqual(320, info.height);
+      t.assert.strictEqual(-60, info.cropOffsetLeft);
+      t.assert.strictEqual(0, info.cropOffsetTop);
+    });
+
+    test('supports the strategy passed as a string', async (t) => {
+      t.plan(4);
+      const { info } = await sharp(fixtures.inputPngWithTransparency)
+        .resize(320, 80, {
+          fit: 'cover',
+          position: 'specific',
+          positionX: 100,
+          positionY: 200
+        })
+        .toBuffer({ resolveWithObject: true });
+
+      t.assert.strictEqual(320, info.width);
+      t.assert.strictEqual(80, info.height);
+      t.assert.strictEqual(0, info.cropOffsetLeft);
+      t.assert.strictEqual(-160, info.cropOffsetTop);
+    });
+
+    test('Animated image rejects', async (t) => {
+      t.plan(1);
+      await t.assert.rejects(() => sharp(fixtures.inputGifAnimated, { animated: true })
+        .resize({
+          width: 100,
+          height: 8,
+          position: sharp.strategy.specific
         })
         .toBuffer(),
       /Resize strategy is not supported for multi-page images/

@@ -496,6 +496,17 @@ suite('Input/output', () => {
     t.assert.strictEqual(info.height, 240);
   });
 
+  test('Sequential read option controls access method', async (t) => {
+    t.plan(2);
+    for (const sequentialRead of [true, false]) {
+      const outputV = fixtures.path(`output.sequential-read-${sequentialRead}.v`);
+      await sharp(fixtures.inputJpg, { sequentialRead }).toFile(outputV);
+      const contents = await fs.readFile(outputV, 'latin1');
+      t.assert.strictEqual(contents.includes('vips-sequential'), sequentialRead);
+      await fs.rm(outputV);
+    }
+  });
+
   test('Support output to jpg format', async (t) => {
     t.plan(5);
     const { data, info } = await sharp(fixtures.inputPng)
@@ -511,7 +522,7 @@ suite('Input/output', () => {
 
   test('Support output to tif format', async (t) => {
     t.plan(5);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(320, 240)
       .toFormat('tif')
       .toBuffer({ resolveWithObject: true });
@@ -600,6 +611,14 @@ suite('Input/output', () => {
       t.assert.strictEqual(err.message, 'Input file is missing: does-not-exist');
       t.assert.strictEqual(true, err.stack.includes('at Sharp.toFile'));
       t.assert.strictEqual(true, err.stack.includes(import.meta.filename.replace(/\\/g, '/')));
+    }
+  });
+
+  test('Input file path square bracket options are ignored', async (t) => {
+    for (const suffix of ['[shrink=8]', '[shrink=8][shrink=4]']) {
+      const { width, height } = await sharp(`${fixtures.inputJpg}${suffix}`).metadata();
+      t.assert.strictEqual(width, 2725);
+      t.assert.strictEqual(height, 2225);
     }
   });
 
@@ -707,7 +726,7 @@ suite('Input/output', () => {
 
     test('Match TIFF input', async (t) => {
       t.plan(5);
-      const info = await sharp(fixtures.inputTiff)
+      const info = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
         .resize(320, 80)
         .toFile(outputZoinks);
       t.assert.strictEqual(true, info.size > 0);
@@ -779,7 +798,7 @@ suite('Input/output', () => {
 
   test('Load Vips V file', async (t) => {
     t.plan(5);
-    const { data, info } = await sharp(fixtures.inputV)
+    const { data, info } = await sharp(fixtures.inputV, { loaders: ['vips'] })
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, data.length > 0);
@@ -873,7 +892,11 @@ suite('Input/output', () => {
 
     test('Disabling limit works', async (t) => {
       t.plan(1);
-      const data = await sharp(fixtures.inputJpgLarge, { limitInputPixels: false })
+      const data = await sharp(fixtures.inputJpgLarge, {
+        limitInputPixels: false,
+        limitInputWidth: false,
+        limitInputHeight: false
+      })
         .resize(2)
         .toBuffer();
       t.assert.strictEqual(true, data.length > 0);
@@ -883,7 +906,7 @@ suite('Input/output', () => {
       t.plan(1);
       await t.assert.rejects(
         () => sharp(fixtures.inputJpgLarge, { limitInputPixels: true }).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
       );
     });
 
@@ -891,7 +914,7 @@ suite('Input/output', () => {
       t.plan(1);
       await t.assert.rejects(
         () => sharp(fixtures.inputPngUint32Limit, { limitInputPixels: true }).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
       );
     });
 
@@ -900,7 +923,7 @@ suite('Input/output', () => {
       const { width, height } = await sharp(fixtures.inputJpg).metadata();
       await t.assert.rejects(
         () => sharp(fixtures.inputJpg, { limitInputPixels: width * height - 1 }).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
       );
     });
 
@@ -908,7 +931,92 @@ suite('Input/output', () => {
       t.plan(1);
       await t.assert.rejects(
         () => sharp({ create: { width: 100000, height: 100000, channels: 3, background: 'red' }}).toBuffer(),
-        /Input image exceeds pixel limit/
+        /Input image exceeds pixel limit of \d+ pixels/
+      );
+    });
+  });
+
+  suite('Limit edge lengths of input image', () => {
+    test('Invalid fails', (t) => {
+      t.plan(6);
+      t.assert.throws(
+        () => sharp({ limitInputWidth: -1 }),
+        /Expected positive integer for limitInputWidth but received -1 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputWidth: 12.3 }),
+        /Expected positive integer for limitInputWidth but received 12\.3 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputWidth: 'fail' }),
+        /Expected positive integer for limitInputWidth but received fail of type string/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputHeight: -1 }),
+        /Expected positive integer for limitInputHeight but received -1 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputHeight: 12.3 }),
+        /Expected positive integer for limitInputHeight but received 12\.3 of type number/
+      );
+      t.assert.throws(
+        () => sharp({ limitInputHeight: 'fail' }),
+        /Expected positive integer for limitInputHeight but received fail of type string/
+      );
+    });
+
+    test('Same size as input is accepted', async (t) => {
+      t.plan(1);
+      const { width, height } = await sharp(fixtures.inputJpg).metadata();
+      const data = await sharp(fixtures.inputJpg, {
+        limitInputWidth: width,
+        limitInputHeight: height
+      }).resize(2).toBuffer();
+      t.assert.ok(data.length > 0);
+    });
+
+    test('Zero removes the limit', async (t) => {
+      t.plan(1);
+      const data = await sharp(fixtures.inputJpgLarge, {
+        limitInputWidth: 0,
+        limitInputHeight: 0,
+        limitInputPixels: 0
+      }).resize(2).toBuffer();
+      t.assert.ok(data.length > 0);
+    });
+
+    test('False removes the limit', async (t) => {
+      t.plan(1);
+      const data = await sharp(fixtures.inputJpgLarge, {
+        limitInputWidth: false,
+        limitInputHeight: false,
+        limitInputPixels: false
+      }).resize(2).toBuffer();
+      t.assert.ok(data.length > 0);
+    });
+
+    test('Smaller than input fails for width and height', async (t) => {
+      t.plan(2);
+      const { width, height } = await sharp(fixtures.inputJpg).metadata();
+      await t.assert.rejects(
+        () => sharp(fixtures.inputJpg, { limitInputWidth: width - 1 }).toBuffer(),
+        /Input image exceeds width limit of \d+ pixels/
+      );
+      await t.assert.rejects(
+        () => sharp(fixtures.inputJpg, { limitInputHeight: height - 1 }).toBuffer(),
+        /Input image exceeds height limit of \d+ pixels/
+      );
+    });
+
+    test('True uses the default limit', async (t) => {
+      t.plan(1);
+      await t.assert.rejects(
+        () => sharp(fixtures.inputJpgLarge, {
+          limitInputPixels: false,
+          limitInputWidth: true,
+          limitInputHeight: false
+        }).toBuffer(),
+        /Input image exceeds width limit of \d+ pixels/
       );
     });
   });
@@ -969,7 +1077,7 @@ suite('Input/output', () => {
         .tiff({ compression: 'deflate' })
         .toBuffer();
 
-      const data = await sharp(eightChannelTiff, { limitInputChannels: false })
+      const data = await sharp(eightChannelTiff, { limitInputChannels: false, loaders: ['tiff'] })
         .resize(2)
         .toBuffer();
       t.assert.strictEqual(true, data.length > 0);
@@ -983,8 +1091,8 @@ suite('Input/output', () => {
         .toBuffer();
 
       await t.assert.rejects(
-        () => sharp(eightChannelTiff, { limitInputChannels: true }).toBuffer(),
-        /Input image exceeds channel limit/
+        () => sharp(eightChannelTiff, { limitInputChannels: true, loaders: ['tiff'] }).toBuffer(),
+        /Input image exceeds channel limit of \d+ channels/
       );
     });
 
@@ -993,7 +1101,7 @@ suite('Input/output', () => {
       const { channels } = await sharp(fixtures.inputJpg).metadata();
       await t.assert.rejects(
         () => sharp(fixtures.inputJpg, { limitInputChannels: channels - 1 }).toBuffer(),
-        /Input image exceeds channel limit/
+        /Input image exceeds channel limit of \d+ channels/
       );
     });
   });
@@ -1148,7 +1256,7 @@ suite('Input/output', () => {
       // Requesting a sub-IFD reaches the loader, so a file without sub-IFDs
       // now fails rather than silently decoding the main image
       await t.assert.rejects(
-        () => sharp(fixtures.inputTiffUncompressed, { tiff: { subifd: 0 } }).toBuffer(),
+        () => sharp(fixtures.inputTiffUncompressed, { tiff: { subifd: 0 }, loaders: ['tiff'] }).toBuffer(),
         /SUBIFD/
       );
     });

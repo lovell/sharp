@@ -1,6 +1,6 @@
 {
   "name": "@img/sharp-wasm32",
-  "version": "0.35.5",
+  "version": "0.35.6",
   "description": "Prebuilt sharp for use with WebAssembly",
   "author": "Lovell Fuller <npm@lovell.info>",
   "homepage": "https://sharp.pixelplumbing.com",
@@ -29,7 +29,7 @@
     "./versions": "./versions.json"
   },
   "engines": {
-    "node": "^20.19.0 || >= 22.12.0"
+    "node": "^22.21.0 || ^24.9.0 || >= 26"
   },
   "dependencies": {
     "@emnapi/runtime": "^1.11.3"
