@@ -1,11 +1,12 @@
 {
   "name": "sharp-benchmark",
+  "type": "module",
   "version": "0.0.1",
   "private": true,
   "author": "Lovell Fuller <npm@lovell.info>",
   "description": "Benchmark and performance tests for sharp",
   "scripts": {
-    "test": "node perf && node random && node parallel"
+    "test": "node perf && node random && UV_THREADPOOL_SIZE=64 node parallel"
   },
   "dependencies": {
     "async": "3.2.6",

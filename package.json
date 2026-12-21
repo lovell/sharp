@@ -124,6 +124,11 @@
     ".": "./lib/index.js"
   },
   "sideEffects": true,
+  "tsd": {
+    "compilerOptions": {
+      "module": "NodeNext"
+    }
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lovell/sharp.git"

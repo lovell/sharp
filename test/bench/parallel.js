@@ -3,8 +3,6 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-process.env.UV_THREADPOOL_SIZE = 64;
-
 import assert from 'node:assert';
 import async from 'async';
 

@@ -321,6 +321,8 @@ jobs:
           echo "libvips built with emscripten $EMSCRIPTEN_VERSION_LIBVIPS"
           echo "sharp built with emscripten $EMSCRIPTEN_VERSION_SHARP"
           test "$EMSCRIPTEN_VERSION_LIBVIPS" = "$EMSCRIPTEN_VERSION_SHARP"
+      - name: Verify the WebAssembly binding loads
+        run: node -e "require('node:assert/strict')(require('./lib/sharp.js').default.libvipsVersion().isWasm)"
       - run: emmake npm run test-unit
       - run: emmake npm run package-from-local-build
       - run: npm run lint-publish -- npm/wasm32

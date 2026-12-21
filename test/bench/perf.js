@@ -17,7 +17,7 @@ import { Jimp, JimpMime } from 'jimp';
 
 import fixtures from '../fixtures/index.js';
 
-const mapnik = await import('mapnik').catch(() => null);
+const mapnik = await import('mapnik').then(m => m.default).catch(() => null);
 
 process.env.TF_CPP_MIN_LOG_LEVEL = 1;
 const tfjs = await import('@tensorflow/tfjs-node').catch(() => null);
