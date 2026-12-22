@@ -517,6 +517,8 @@ sharp('input.tiff').png({ effort: 9 }).toFile('out.png');
 sharp('input.tiff').webp({ effort: 9 }).toFile('out.webp');
 sharp('input.tiff').avif({ effort: 9 }).toFile('out.avif');
 sharp('input.tiff').heif({ compression: 'hevc', effort: 9 }).toFile('out.heif');
+// @ts-expect-error
+sharp().heif();
 sharp('input.tiff').gif({ effort: 9 }).toFile('out.gif');
 
 // Support for `colors`/`colours` for gif output
