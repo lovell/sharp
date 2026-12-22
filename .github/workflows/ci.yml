@@ -19,7 +19,6 @@ jobs:
         with:
           node-version: "26"
       - run: npm install --ignore-scripts
-      - run: npm run build:dist
       - run: npm run lint-cpp
       - run: npm run lint-js
       - run: npm run lint-types
@@ -175,7 +174,6 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install
-      - run: npm run build:dist
       - run: npm run build
       - run: npm run test-unit
       - if: matrix.package
@@ -225,7 +223,7 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install
-      - run: npm run build:dist && npm run build
+      - run: npm run build
       - run: npm run test-unit
       - if: matrix.package
         run: |
@@ -286,7 +284,6 @@ jobs:
             curl --silent https://${{ matrix.nodejs_hostname }}/download/release/v${{ matrix.nodejs_version}}/node-v${{ matrix.nodejs_version}}-linux-${{ matrix.nodejs_arch }}.tar.xz | tar xJC /opt/nodejs --strip-components=1
             export PATH=$PATH:/opt/nodejs/bin
             npm install
-            npm run build:dist
             npm run build
             node --test test/unit/io.js test/unit/raw.js
             npm run package-from-local-build
@@ -316,7 +313,7 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npx patch-package
-      - run: npm run build:dist && emmake npm run build
+      - run: emmake npm run build
       - name: Verify emscripten versions match
         run: |
           EMSCRIPTEN_VERSION_LIBVIPS=$(node -p "require('@img/sharp-libvips-dev-wasm32/versions').emscripten")
@@ -324,6 +321,8 @@ jobs:
           echo "libvips built with emscripten $EMSCRIPTEN_VERSION_LIBVIPS"
           echo "sharp built with emscripten $EMSCRIPTEN_VERSION_SHARP"
           test "$EMSCRIPTEN_VERSION_LIBVIPS" = "$EMSCRIPTEN_VERSION_SHARP"
+      - name: Verify the WebAssembly binding loads
+        run: node -e "require('node:assert/strict')(require('./lib/sharp.js').default.libvipsVersion().isWasm)"
       - run: emmake npm run test-unit
       - run: emmake npm run package-from-local-build
       - run: npm run lint-publish -- npm/wasm32
@@ -346,7 +345,6 @@ jobs:
         with:
           node-version: "26"
       - run: npm install --ignore-scripts
-      - run: npm run build:dist
       - run: npm run build
         env:
           CFLAGS: "-fsanitize=address"
@@ -378,8 +376,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
-      - name: Populate distribution directory
-        run: npm run build:dist
       - name: Populate WebAssembly wrapper packages
         run: npm run package-wasm-wrappers
       - name: Create release notes

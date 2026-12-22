@@ -3,11 +3,11 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const { suite, test } = require('node:test');
-const semver = require('semver');
+import { suite, test } from 'node:test';
+import semver from 'semver';
 
-const sharp = require('../../');
-const { buildPlatformArch } = require('../../dist/libvips.cjs');
+import sharp from '../../lib/index.js';
+import libvips from '../../lib/libvips.js';
 
 suite('Utilities', () => {
   suite('Cache', () => {
@@ -59,7 +59,7 @@ suite('Utilities', () => {
       t.assert.strictEqual(cache.items.max, 1000);
     });
     test('Can be set to a memory maximum of 4096MB', (t) => {
-      if (buildPlatformArch() === 'wasm32') {
+      if (libvips.buildPlatformArch() === 'wasm32') {
         return t.skip();
       }
       t.plan(1);

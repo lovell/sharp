@@ -9,7 +9,7 @@ run({
   concurrency: true,
   timeout: 60000,
   coverage: true,
-  coverageIncludeGlobs: ['dist/*.cjs'],
+  coverageIncludeGlobs: ['lib/*.js'],
   branchCoverage: 100,
 })
   .on('test:fail', () => {

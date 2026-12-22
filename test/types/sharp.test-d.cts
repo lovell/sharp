@@ -3,9 +3,12 @@
 
 import { createReadStream, createWriteStream } from 'node:fs';
 
-import sharp from '../../dist/index.cjs';
+import sharpModule = require('sharp');
 
+const sharp = sharpModule.default;
 const input: Buffer = Buffer.alloc(0);
+// @ts-expect-error
+sharpModule(input);
 const readableStream: NodeJS.ReadableStream = createReadStream(input);
 const writableStream: NodeJS.WritableStream = createWriteStream(input);
 
@@ -83,7 +86,7 @@ sharp({
 
 let transformer = sharp()
   .resize(300)
-  .on('info', (info: sharp.OutputInfo) => {
+  .on('info', (info: sharpModule.OutputInfo) => {
     console.log(`Image height is ${info.height}`);
   });
 readableStream.pipe(transformer).pipe(writableStream);
@@ -98,17 +101,17 @@ sharp.queue.on('change', (queueLength: number) => {
   console.log(`Queue contains ${queueLength} task(s)`);
 });
 
-let pipeline: sharp.Sharp = sharp().rotate();
+let pipeline: sharpModule.Sharp = sharp().rotate();
 pipeline.clone().resize(800, 600).pipe(writableStream);
 pipeline.clone().extract({ left: 20, top: 20, width: 100, height: 100 }).pipe(writableStream);
 readableStream.pipe(pipeline);
 // firstWritableStream receives auto-rotated, resized readableStream
 // secondWritableStream receives auto-rotated, extracted region of readableStream
 
-const image: sharp.Sharp = sharp(input);
+const image: sharpModule.Sharp = sharp(input);
 image
   .metadata()
-  .then<Buffer | undefined>((metadata: sharp.Metadata) => {
+  .then<Buffer | undefined>((metadata: sharpModule.Metadata) => {
     if (metadata.width) {
       return image
         .resize(Math.round(metadata.width / 2))
@@ -123,7 +126,7 @@ image
 pipeline = sharp()
   .rotate()
   .resize(undefined, 200)
-  .toBuffer((err: Error, outputBuffer: Buffer, info: sharp.OutputInfo) => {
+  .toBuffer((err: Error, outputBuffer: Buffer, info: sharpModule.OutputInfo) => {
     // outputBuffer contains 200px high JPEG image data,
     // auto-rotated using EXIF Orientation tag
     // info.width and info.height contain the dimensions of the resized image
@@ -157,7 +160,7 @@ sharp(input)
     kernel: [-1, 0, 1, -2, 0, 2, -1, 0, 1],
   })
   .raw()
-  .toBuffer((err: Error, data: Buffer, info: sharp.OutputInfo) => {
+  .toBuffer((err: Error, data: Buffer, info: sharpModule.OutputInfo) => {
     // data contains the raw pixel data representing the convolution
     // of the input image with the horizontal Sobel operator
   });
@@ -167,7 +170,7 @@ sharp('input.tiff')
   .tile({
     size: 512,
   })
-  .toFile('output.dz', (err: Error, info: sharp.OutputInfo) => {
+  .toFile('output.dz', (err: Error, info: sharpModule.OutputInfo) => {
     // output.dzi is the Deep Zoom XML definition
     // output_files contains 512x512 tiles grouped by zoom level
   });
@@ -250,7 +253,7 @@ sharp(input)
 sharp(input)
   .resize(100, 100)
   .toBuffer({ resolveWithObject: true })
-  .then((object: { data: Buffer; info: sharp.OutputInfo }) => {
+  .then((object: { data: Buffer; info: sharpModule.OutputInfo }) => {
     // Resolve with an object containing data Buffer and an OutputInfo object
     // when resolveWithObject is true
   });
@@ -735,8 +738,8 @@ sharp(input).composite([
 ])
 
 // Support format-specific input options
-const colour: sharp.Colour = '#fff';
-const color: sharp.Color = { l: 1, a: 2, b: 3 };
+const colour: sharpModule.Colour = '#fff';
+const color: sharpModule.Color = { l: 1, a: 2, b: 3 };
 sharp({ pdf: { background: colour } });
 sharp({ pdf: { background: color } });
 sharp({ pdfBackground: colour }); // Deprecated
@@ -753,7 +756,7 @@ sharp({ svg: { highBitdepth: false }});
 sharp({ svg: { scale: 2 } });
 
 // Raw input options
-const raw: sharp.Raw = { width: 1, height: 1, channels: 3 };
+const raw: sharpModule.Raw = { width: 1, height: 1, channels: 3 };
 sharp({ raw });
 sharp({ raw: { ...raw, premultiplied: true } });
 sharp({ raw: { ...raw, premultiplied: false } });
@@ -823,14 +826,14 @@ sharp({ limitInputChannels: false });
 sharp({ limitInputChannels: 'fail' });
 sharp(input).composite([{ limitInputChannels: 6 }]);
 
-sharp().metadata().then((metadata: sharp.Metadata) => {
+sharp().metadata().then((metadata: sharpModule.Metadata) => {
   if (metadata.mediaType) {
-    const mediaType: sharp.MediaType = metadata.mediaType;
+    const mediaType: sharpModule.MediaType = metadata.mediaType;
   }
 });
 
 // @ts-expect-error
-import { sharp as fail } from '../../dist/index.cjs';
+import { sharp as fail } from 'sharp';
 fail();
 
 const { signal } = new AbortController();

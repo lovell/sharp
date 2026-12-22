@@ -3,9 +3,13 @@
 
 import { createReadStream, createWriteStream } from 'node:fs';
 
-import sharp, { type Colour, type Color, type MediaType, type Metadata, type OutputInfo, type Raw, type Sharp } from '../../';
+import sharp, {
+  type Colour, type Color, type MediaType, type Metadata, type OutputInfo, type Raw, type Sharp, type SharpConstructor
+} from 'sharp';
 
 const input: Buffer = Buffer.alloc(0);
+const SharpClass: SharpConstructor = sharp;
+const instance: Sharp = new SharpClass(input);
 const readableStream: NodeJS.ReadableStream = createReadStream(input);
 const writableStream: NodeJS.WritableStream = createWriteStream(input);
 
@@ -832,7 +836,7 @@ sharp().metadata().then((metadata: Metadata) => {
 });
 
 // @ts-expect-error
-import { sharp as fail } from '../../';
+import { sharp as fail } from 'sharp';
 fail();
 
 const { signal } = new AbortController();
