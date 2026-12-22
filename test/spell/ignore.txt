@@ -43,6 +43,7 @@ halign
 harfbuzz
 heifsave
 hshrink
+hueful
 iiif
 iiififier
 imagequant
