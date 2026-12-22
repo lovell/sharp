@@ -142,6 +142,7 @@ module.exports = {
   inputJpgBooleanTest: getPath('booleanTest.jpg'),
 
   inputV: getPath('vfile.v'),
+  inputVDoublePrecisionComplex: getPath('vfile-dpcomplex.v'),
 
   inputJpgClahe: getPath('concert.jpg'), // public domain - https://www.flickr.com/photos/mars_/14389236779/
 

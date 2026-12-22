@@ -758,6 +758,13 @@ suite('Image metadata', () => {
     });
   });
 
+  test('vips complex', async (t) => {
+    t.plan(2);
+    const metadata = await sharp(fixtures.inputVDoublePrecisionComplex).metadata();
+    t.assert.strictEqual(metadata.format, 'vips');
+    t.assert.strictEqual(metadata.depth, 'dpcomplex');
+  });
+
   test('File in, Promise out', async (t) => {
     t.plan(1);
     const metadata = await sharp(fixtures.inputJpg).metadata();

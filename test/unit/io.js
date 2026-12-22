@@ -820,6 +820,14 @@ suite('Input/output', () => {
     await fs.rm(outputV);
   });
 
+  test('Reject Vips V complex file', async (t) => {
+    t.plan(1);
+    t.assert.rejects(
+      () => sharp(fixtures.inputVDoublePrecisionComplex, { loaders: ['vips'] }).toBuffer(),
+      /Input image contains unsupported complex pixel format/
+    );
+  });
+
   test('can ignore ICC profile', async (t) => {
     t.plan(1);
     const [r1, g1, b1] = await sharp(fixtures.inputJpgWithPortraitExif5, { ignoreIcc: true })

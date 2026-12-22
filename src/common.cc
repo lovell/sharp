@@ -669,6 +669,9 @@ namespace sharp {
           throw std::runtime_error("Input file contains unsupported image format");
         }
       }
+      if (!descriptor->headerOnly && vips_band_format_iscomplex(image.format())) {
+        throw std::runtime_error("Input image contains unsupported complex pixel format");
+      }
     }
 
     // Limit input image dimensions and channels
