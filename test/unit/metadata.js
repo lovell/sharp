@@ -1504,7 +1504,7 @@ suite('Image metadata', () => {
     });
   });
 
-  test('EXIF resolution exceeding 32-bit int range clamps density', async (t) => {
+  test('EXIF resolution exceeding maximum density is clamped', async (t) => {
     t.plan(1);
     const base = await sharp({ create }).jpeg().toBuffer();
     const exifPayload = Buffer.alloc(72);
@@ -1535,7 +1535,7 @@ suite('Image metadata', () => {
     const marker = Buffer.from([0xff, 0xe1, 0, exifPayload.length + 2]);
     const jpg = Buffer.concat([base.subarray(0, 2), marker, exifPayload, base.subarray(2)]);
     const { density } = await sharp(jpg).metadata();
-    t.assert.strictEqual(density, 2147483647);
+    t.assert.strictEqual(density, 100000);
   });
 
   test('keepExif maintains all EXIF metadata', async (t) => {
