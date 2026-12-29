@@ -939,9 +939,9 @@ namespace sharp {
   */
   void VipsAbortCallBack(VipsImage *im, VipsProgress *progress, std::atomic<int8_t> *abortFlag) {
     if (abortFlag->load(std::memory_order_relaxed) != 0) {
-      vips_image_set_kill(im, true);
       vips_error("abort", "ran for %d second%s, %d%% complete",
         progress->run, progress->run == 1 ? "" : "s", progress->percent);
+      vips_image_set_kill(im, true);
     }
   }
 
