@@ -3,17 +3,16 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const { suite, test } = require('node:test');
+import fs from 'node:fs/promises';
+import { suite, test } from 'node:test';
 
-const fs = require('node:fs/promises');
-
-const sharp = require('../../');
-const fixtures = require('../fixtures');
-const { buildPlatformArch } = require('../../dist/libvips.cjs');
+import sharp from '../../lib/index.js';
+import libvips from '../../lib/libvips.js';
+import fixtures from '../fixtures/index.js';
 
 suite('Trusted loaders', () => {
   test('Provides default list', (t) => {
-    if (buildPlatformArch() === 'wasm32') {
+    if (libvips.buildPlatformArch() === 'wasm32') {
       return t.skip();
     }
     t.plan(2);
