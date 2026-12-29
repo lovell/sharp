@@ -3,19 +3,19 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const path = require('node:path');
-const { endianness } = require('node:os');
-
-const sharp = require('../../');
-const maxColourDistance = require('../../dist/sharp.cjs')._maxColourDistance;
+import { endianness } from 'node:os';
+import path from 'node:path';
+import sharp from '../../lib/index.js';
+import sharpModule from '../../lib/sharp.js';
+const maxColourDistance = sharpModule._maxColourDistance;
 
 // Helpers
-const getPath = (filename) => path.join(__dirname, filename);
+const getPath = (filename) => path.join(import.meta.dirname, filename);
 
 // Generates a 64-bit-as-binary-string image fingerprint
 // Based on the dHash gradient method - see http://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html
 async function fingerprint (image) {
-  return sharp(image)
+  return sharp(image, { loaders: sharp.loaders.local })
     .flatten('gray')
     .grayscale()
     .normalise()
@@ -35,7 +35,7 @@ async function fingerprint (image) {
     });
 }
 
-module.exports = {
+export default {
 
   inputJpgWithLandscapeExif1: getPath('Landscape_1.jpg'), // https://github.com/recurser/exif-orientation-examples
   inputJpgWithLandscapeExif2: getPath('Landscape_2.jpg'), // https://github.com/recurser/exif-orientation-examples
@@ -142,6 +142,7 @@ module.exports = {
   inputJpgBooleanTest: getPath('booleanTest.jpg'),
 
   inputV: getPath('vfile.v'),
+  inputVDoublePrecisionComplex: getPath('vfile-dpcomplex.v'),
 
   inputJpgClahe: getPath('concert.jpg'), // public domain - https://www.flickr.com/photos/mars_/14389236779/
 

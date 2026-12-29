@@ -3,10 +3,10 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const { suite, test } = require('node:test');
+import { suite, test } from 'node:test';
 
-const sharp = require('../../');
-const fixtures = require('../fixtures');
+import sharp from '../../lib/index.js';
+import fixtures from '../fixtures/index.js';
 
 suite('Extend', () => {
   suite('extend all sides equally via a single value', () => {
@@ -129,7 +129,7 @@ suite('Extend', () => {
       .tiff()
       .toBuffer();
 
-    const data = await sharp(multiPageTiff, { pages: -1 })
+    const data = await sharp(multiPageTiff, { animated: true, loaders: ['tiff'] })
       .extend({
         background: 'red',
         top: 1

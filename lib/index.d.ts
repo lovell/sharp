@@ -179,6 +179,11 @@ declare namespace sharp {
     const kernel: KernelEnum;
     const fit: FitEnum;
     const bool: BoolEnum;
+    const loaders: {
+        trusted: Loader[];
+        local: Loader[];
+        global: Loader[];
+    };
 
     interface Sharp extends Duplex {
         //#region Channel functions
@@ -875,7 +880,7 @@ declare namespace sharp {
          * @throws {Error} Invalid options
          * @returns A sharp instance that can be used to chain operations
          */
-        heif(options?: HeifOptions): Sharp;
+        heif(options: HeifOptions): Sharp;
 
         /**
          * Use these TIFF options for output image.
@@ -1100,6 +1105,8 @@ declare namespace sharp {
         text?: CreateText | undefined;
         /** Describes how array of input images should be joined. */
         join?: Join | undefined;
+        /** List of trusted loaders for input images */
+        loaders?: Loader[] | undefined;
     }
 
     interface CacheOptions {
@@ -1875,8 +1882,10 @@ declare namespace sharp {
         pageHeight?: number | undefined;
     }
 
+    type Loader = "dcraw" | "fits" | "gif" | "heif" | "jpeg" | "jp2k" | "jxl" | "magick" | "openslide" | "pdf" | "png" | "ppm" | "qoi" | "rad" | "svg" | "tiff" | "vips" | "webp";
+
     interface AvailableFormatInfo {
-        id: string;
+        id: Loader | "dz";
         input: { file: boolean; buffer: boolean; stream: boolean; fileSuffix?: string[] };
         output: { file: boolean; buffer: boolean; stream: boolean; alias?: string[] };
     }
@@ -2029,6 +2038,7 @@ declare namespace sharp {
         pdf: AvailableFormatInfo;
         png: AvailableFormatInfo;
         ppm: AvailableFormatInfo;
+        qoi: AvailableFormatInfo;
         rad: AvailableFormatInfo;
         raw: AvailableFormatInfo;
         svg: AvailableFormatInfo;
@@ -2066,4 +2076,102 @@ declare namespace sharp {
     type Matrix4x4 = [[number, number, number, number], [number, number, number, number], [number, number, number, number], [number, number, number, number]];
 }
 
-export = sharp;
+export type SharpConstructor = typeof sharp & {
+    new (options?: sharp.SharpOptions): sharp.Sharp;
+    new (input?: sharp.SharpInput | sharp.SharpInput[], options?: sharp.SharpOptions): sharp.Sharp;
+};
+
+declare const sharpConstructor: SharpConstructor;
+export default sharpConstructor;
+
+export type Sharp = sharp.Sharp;
+export type SharpInput = sharp.SharpInput;
+export type SharpOptions = sharp.SharpOptions;
+export type CacheOptions = sharp.CacheOptions;
+export type TimeoutOptions = sharp.TimeoutOptions;
+export type SharpCounters = sharp.SharpCounters;
+export type Raw = sharp.Raw;
+export type CreateRaw = sharp.CreateRaw;
+export type CreateChannels = sharp.CreateChannels;
+export type Create = sharp.Create;
+export type CreateText = sharp.CreateText;
+export type Join = sharp.Join;
+export type TiffInputOptions = sharp.TiffInputOptions;
+export type SvgInputOptions = sharp.SvgInputOptions;
+export type PdfInputOptions = sharp.PdfInputOptions;
+export type OpenSlideInputOptions = sharp.OpenSlideInputOptions;
+export type Jp2InputOptions = sharp.Jp2InputOptions;
+export type ExifDir = sharp.ExifDir;
+export type Exif = sharp.Exif;
+export type HeifCompression = sharp.HeifCompression;
+export type HeifTune = sharp.HeifTune;
+export type Unit = sharp.Unit;
+export type MediaType = sharp.MediaType;
+export type WriteableMetadata = sharp.WriteableMetadata;
+export type Metadata = sharp.Metadata;
+export type LevelMetadata = sharp.LevelMetadata;
+export type CommentsMetadata = sharp.CommentsMetadata;
+export type GainMapMetadata = sharp.GainMapMetadata;
+export type Stats = sharp.Stats;
+export type ChannelStats = sharp.ChannelStats;
+export type OutputOptions = sharp.OutputOptions;
+export type WithIccProfileOptions = sharp.WithIccProfileOptions;
+export type JpegOptions = sharp.JpegOptions;
+export type Jp2Options = sharp.Jp2Options;
+export type JxlOptions = sharp.JxlOptions;
+export type WebpOptions = sharp.WebpOptions;
+export type AvifOptions = sharp.AvifOptions;
+export type HeifOptions = sharp.HeifOptions;
+export type GifOptions = sharp.GifOptions;
+export type TiffOptions = sharp.TiffOptions;
+export type PngOptions = sharp.PngOptions;
+export type RotateOptions = sharp.RotateOptions;
+export type Precision = sharp.Precision;
+export type BlurOptions = sharp.BlurOptions;
+export type FlattenOptions = sharp.FlattenOptions;
+export type NegateOptions = sharp.NegateOptions;
+export type NormaliseOptions = sharp.NormaliseOptions;
+export type ResizeOptions = sharp.ResizeOptions;
+export type Region = sharp.Region;
+export type Noise = sharp.Noise;
+export type ExtendWith = sharp.ExtendWith;
+export type ExtendOptions = sharp.ExtendOptions;
+export type TrimOptions = sharp.TrimOptions;
+export type RawOptions = sharp.RawOptions;
+export type Channels = sharp.Channels;
+export type Colour = sharp.Colour;
+export type Color = sharp.Color;
+export type Kernel = sharp.Kernel;
+export type ClaheOptions = sharp.ClaheOptions;
+export type ThresholdOptions = sharp.ThresholdOptions;
+export type OverlayOptions = sharp.OverlayOptions;
+export type TileOptions = sharp.TileOptions;
+export type AnimationOptions = sharp.AnimationOptions;
+export type SharpenOptions = sharp.SharpenOptions;
+export type AffineOptions = sharp.AffineOptions;
+export type OutputInfo = sharp.OutputInfo;
+export type Loader = sharp.Loader;
+export type AvailableFormatInfo = sharp.AvailableFormatInfo;
+export type FitEnum = sharp.FitEnum;
+export type KernelEnum = sharp.KernelEnum;
+export type PresetEnum = sharp.PresetEnum;
+export type BoolEnum = sharp.BoolEnum;
+export type ColourspaceEnum = sharp.ColourspaceEnum;
+export type DepthEnum = sharp.DepthEnum;
+export type FailOnOptions = sharp.FailOnOptions;
+export type TextAlign = sharp.TextAlign;
+export type TextWrap = sharp.TextWrap;
+export type HorizontalAlignment = sharp.HorizontalAlignment;
+export type VerticalAlignment = sharp.VerticalAlignment;
+export type TileContainer = sharp.TileContainer;
+export type TileLayout = sharp.TileLayout;
+export type Blend = sharp.Blend;
+export type Gravity = sharp.Gravity;
+export type GravityEnum = sharp.GravityEnum;
+export type StrategyEnum = sharp.StrategyEnum;
+export type FormatEnum = sharp.FormatEnum;
+export type CacheResult = sharp.CacheResult;
+export type Interpolators = sharp.Interpolators;
+export type Matrix2x2 = sharp.Matrix2x2;
+export type Matrix3x3 = sharp.Matrix3x3;
+export type Matrix4x4 = sharp.Matrix4x4;

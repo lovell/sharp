@@ -1024,6 +1024,6 @@ await stream.pipeline(
   readableStream,
   sharp().blur(1000),
   writableStream,
-  { signal: AbortSignal.timeout(1000) }
+  { signal: AbortSignal.timeout(3000) }
 );
 ```

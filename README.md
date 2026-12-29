@@ -42,7 +42,7 @@ npm install sharp
 import sharp from 'sharp';
 
 // CJS
-const sharp = require('sharp');
+const sharp = require('sharp').default;
 ```
 
 ```javascript
@@ -82,6 +82,7 @@ const roundedCornerResizer =
     .resize(200, 200)
     .composite([{
       input: roundedCorners,
+      loaders: ['svg'],
       blend: 'dest-in'
     }])
     .png();

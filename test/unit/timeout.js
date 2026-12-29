@@ -3,13 +3,12 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const { suite, test } = require('node:test');
+import fs from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { suite, test } from 'node:test';
 
-const fs = require('node:fs');
-const { pipeline } = require('node:stream/promises');
-
-const sharp = require('../../');
-const fixtures = require('../fixtures');
+import sharp from '../../lib/index.js';
+import fixtures from '../fixtures/index.js';
 
 suite('Timeout', () => {
   test('Will timeout after 1s when performing slow blur operation', async (t) => {

@@ -3,9 +3,13 @@
 
 import { createReadStream, createWriteStream } from 'node:fs';
 
-import sharp, { type Colour, type Color, type MediaType, type Metadata, type OutputInfo, type Raw, type Sharp } from '../../';
+import sharp, {
+  type Colour, type Color, type MediaType, type Metadata, type OutputInfo, type Raw, type Sharp, type SharpConstructor
+} from 'sharp';
 
 const input: Buffer = Buffer.alloc(0);
+const SharpClass: SharpConstructor = sharp;
+const instance: Sharp = new SharpClass(input);
 const readableStream: NodeJS.ReadableStream = createReadStream(input);
 const writableStream: NodeJS.WritableStream = createWriteStream(input);
 
@@ -517,6 +521,8 @@ sharp('input.tiff').png({ effort: 9 }).toFile('out.png');
 sharp('input.tiff').webp({ effort: 9 }).toFile('out.webp');
 sharp('input.tiff').avif({ effort: 9 }).toFile('out.avif');
 sharp('input.tiff').heif({ compression: 'hevc', effort: 9 }).toFile('out.heif');
+// @ts-expect-error
+sharp().heif();
 sharp('input.tiff').gif({ effort: 9 }).toFile('out.gif');
 
 // Support for `colors`/`colours` for gif output
@@ -832,10 +838,16 @@ sharp().metadata().then((metadata: Metadata) => {
 });
 
 // @ts-expect-error
-import { sharp as fail } from '../../';
+import { sharp as fail } from 'sharp';
 fail();
 
 const { signal } = new AbortController();
 sharp().toFile('output.jpg', { signal });
 sharp().toBuffer({ signal });
 sharp().toUint8Array({ signal });
+
+sharp.loaders.trusted.includes('jpeg');
+sharp({ loaders: ['jpeg'] });
+sharp({ loaders: [...sharp.loaders.trusted, 'jxl'] });
+// @ts-expect-error
+sharp({ loaders: ['invalid'] });

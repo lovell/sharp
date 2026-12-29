@@ -3,17 +3,19 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const { once } = require('node:events');
-const { createReadStream, createWriteStream } = require('node:fs');
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const { afterEach, beforeEach, suite, test } = require('node:test');
+import { once } from'node:events';
+import { createReadStream, createWriteStream } from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, suite, test } from 'node:test';
 
-const { isMarkedAsUntransferable } = require('node:worker_threads');
+import workerThreads from 'node:worker_threads';
+const { isMarkedAsUntransferable } = workerThreads;
 
-const sharp = require('../../');
-const fixtures = require('../fixtures');
-const { buildPlatformArch } = require('../../dist/libvips.cjs');
+import sharp from '../../lib/index.js';
+import fixtures from '../fixtures/index.js';
+import libvips from '../../lib/libvips.js';
+const { buildPlatformArch } = libvips;
 
 const outputJpg = fixtures.path('output.jpg');
 
@@ -112,7 +114,7 @@ suite('Input/output', () => {
 
   test('Read invalid Stream and write to Buffer via callback fails gracefully', (t, done) => {
     t.plan(3);
-    const readableButNotAnImage = createReadStream(__filename);
+    const readableButNotAnImage = createReadStream(import.meta.filename);
     const pipeline = sharp().resize(320, 240).toBuffer((err, data, info) => {
       t.assert.ok(err instanceof Error);
       t.assert.strictEqual(data, undefined);
@@ -318,7 +320,7 @@ suite('Input/output', () => {
     const done = new Promise((resolve) => {
       pipeline.once('end', resolve);
     });
-    const readableButNotAnImage = createReadStream(__filename);
+    const readableButNotAnImage = createReadStream(import.meta.filename);
     const writable = createWriteStream(outputJpg);
     readableButNotAnImage.pipe(pipeline).pipe(writable);
     const anErrorWasEmitted = await errorSeen;
@@ -329,7 +331,7 @@ suite('Input/output', () => {
 
   test('Handle File to Stream error', async (t) => {
     t.plan(1);
-    const readableButNotAnImage = sharp(__filename).resize(320, 240);
+    const readableButNotAnImage = sharp(import.meta.filename).resize(320, 240);
     const errorSeen = new Promise((resolve) => {
       readableButNotAnImage.once('error', (err) => {
         resolve(!!err);
@@ -520,7 +522,7 @@ suite('Input/output', () => {
 
   test('Support output to tif format', async (t) => {
     t.plan(5);
-    const { data, info } = await sharp(fixtures.inputTiff)
+    const { data, info } = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(320, 240)
       .toFormat('tif')
       .toBuffer({ resolveWithObject: true });
@@ -597,7 +599,7 @@ suite('Input/output', () => {
     } catch (err) {
       t.assert.strictEqual(err.message, 'Input buffer contains unsupported image format');
       t.assert.strictEqual(true, err.stack.includes('at Sharp.toBuffer'));
-      t.assert.strictEqual(true, err.stack.includes(__filename));
+      t.assert.ok(err.stack.includes(import.meta.url));
     }
   });
 
@@ -608,7 +610,7 @@ suite('Input/output', () => {
     } catch (err) {
       t.assert.strictEqual(err.message, 'Input file is missing: does-not-exist');
       t.assert.strictEqual(true, err.stack.includes('at Sharp.toFile'));
-      t.assert.strictEqual(true, err.stack.includes(__filename));
+      t.assert.ok(err.stack.includes(import.meta.url));
     }
   });
 
@@ -724,7 +726,7 @@ suite('Input/output', () => {
 
     test('Match TIFF input', async (t) => {
       t.plan(5);
-      const info = await sharp(fixtures.inputTiff)
+      const info = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
         .resize(320, 80)
         .toFile(outputZoinks);
       t.assert.strictEqual(true, info.size > 0);
@@ -796,7 +798,7 @@ suite('Input/output', () => {
 
   test('Load Vips V file', async (t) => {
     t.plan(5);
-    const { data, info } = await sharp(fixtures.inputV)
+    const { data, info } = await sharp(fixtures.inputV, { loaders: ['vips'] })
       .jpeg()
       .toBuffer({ resolveWithObject: true });
     t.assert.strictEqual(true, data.length > 0);
@@ -818,6 +820,14 @@ suite('Input/output', () => {
     t.assert.strictEqual(70, info.width);
     t.assert.strictEqual(60, info.height);
     await fs.rm(outputV);
+  });
+
+  test('Reject Vips V complex file', async (t) => {
+    t.plan(1);
+    t.assert.rejects(
+      () => sharp(fixtures.inputVDoublePrecisionComplex, { loaders: ['vips'] }).toBuffer(),
+      /Input image contains unsupported complex pixel format/
+    );
   });
 
   test('can ignore ICC profile', async (t) => {
@@ -1075,7 +1085,7 @@ suite('Input/output', () => {
         .tiff({ compression: 'deflate' })
         .toBuffer();
 
-      const data = await sharp(eightChannelTiff, { limitInputChannels: false })
+      const data = await sharp(eightChannelTiff, { limitInputChannels: false, loaders: ['tiff'] })
         .resize(2)
         .toBuffer();
       t.assert.strictEqual(true, data.length > 0);
@@ -1089,7 +1099,7 @@ suite('Input/output', () => {
         .toBuffer();
 
       await t.assert.rejects(
-        () => sharp(eightChannelTiff, { limitInputChannels: true }).toBuffer(),
+        () => sharp(eightChannelTiff, { limitInputChannels: true, loaders: ['tiff'] }).toBuffer(),
         /Input image exceeds channel limit of \d+ channels/
       );
     });
@@ -1254,7 +1264,7 @@ suite('Input/output', () => {
       // Requesting a sub-IFD reaches the loader, so a file without sub-IFDs
       // now fails rather than silently decoding the main image
       await t.assert.rejects(
-        () => sharp(fixtures.inputTiffUncompressed, { tiff: { subifd: 0 } }).toBuffer(),
+        () => sharp(fixtures.inputTiffUncompressed, { tiff: { subifd: 0 }, loaders: ['tiff'] }).toBuffer(),
         /SUBIFD/
       );
     });

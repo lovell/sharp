@@ -18,7 +18,19 @@ Thank you in advance.
 
 All input is assumed to be untrusted and will be rejected if there are any warnings whilst decoding is attempted.
 
-Support for various input formats can be controlled at runtime using
+Support for decoding various input formats can be controlled at runtime by passing a list of trusted
+[loaders](/api-constructor/#:~:text=options.loaders) to the constructor.
+
+For example, to allow only JPEG and PNG input:
+```js frame="none"
+sharp(input, { loaders: ['jpeg', 'png'] })...
+```
+
+The default list of trusted loaders is made available as `sharp.loaders.trusted`.
+For most platforms this comprises of JPEG, PNG, WebP, GIF and HEIF (AVIF).
+When using WebAssembly all loaders are trusted by default.
+
+Alternatively, at a process level, low-level libvips operations can be controlled using
 [block](/api-utility/#block) and [unblock](/api-utility/#unblock).
 For example, to allow only JPEG input:
 ```sh frame="none"
@@ -38,6 +50,7 @@ For *trusted* input, the following constructor options can be used to relax vari
 - [limitInputHeight](/api-constructor/#:~:text=options.limitInputHeight)
 - [limitInputChannels](/api-constructor/#:~:text=options.limitInputChannels)
 - [unlimited](/api-constructor/#:~:text=options.unlimited)
+- [loaders](/api-constructor/#:~:text=options.loaders)
 
 The latest versions of C, C++ and Rust-based dependencies in the prebuilt binaries are continuously fuzz-tested.
 Potential security issues are co-ordinated, fixed and published ahead of details being made public.

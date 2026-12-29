@@ -3,10 +3,10 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const { suite, test } = require('node:test');
+import { suite, test } from 'node:test';
 
-const sharp = require('../../');
-const fixtures = require('../fixtures');
+import sharp from '../../lib/index.js';
+import fixtures from '../fixtures/index.js';
 
 suite('Colour space conversion', () => {
   test('To greyscale', async (t) => {
@@ -44,7 +44,7 @@ suite('Colour space conversion', () => {
 
   test('From 1-bit TIFF to sRGB WebP', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiff)
+    const data = await sharp(fixtures.inputTiff, { loaders: ['tiff'] })
       .resize(8, 8)
       .webp()
       .toBuffer();
@@ -103,7 +103,7 @@ suite('Colour space conversion', () => {
 
   test('CMYK profile to CMYK profile conversion using perceptual intent', async (t) => {
     t.plan(1);
-    const data = await sharp(fixtures.inputTiffFogra)
+    const data = await sharp(fixtures.inputTiffFogra, { loaders: ['tiff'] })
       .resize(320, 240)
       .toColourspace('cmyk')
       .pipelineColourspace('cmyk')
@@ -120,7 +120,7 @@ suite('Colour space conversion', () => {
 
   test('CMYK profile to CMYK profile with negate', async (t) => {
     t.plan(4);
-    const { data, info } = await sharp(fixtures.inputTiffFogra)
+    const { data, info } = await sharp(fixtures.inputTiffFogra, { loaders: ['tiff'] })
       .resize(320, 240)
       .toColourspace('cmyk')
       .pipelineColourspace('cmyk')

@@ -3,11 +3,11 @@
   SPDX-License-Identifier: Apache-2.0
 */
 
-const fs = require('node:fs/promises');
-const { suite, test } = require('node:test');
+import fs from 'node:fs/promises';
+import { suite, test } from 'node:test';
 
-const sharp = require('../../dist/index.cjs');
-const fixtures = require('../fixtures');
+import sharp from '../../lib/index.js';
+import fixtures from '../fixtures/index.js';
 
 suite('failOn', () => {
   test('handles truncated JPEG', async (t) => {
@@ -92,7 +92,7 @@ suite('failOn', () => {
   test('converts warnings to error for GeoTIFF', async (t) => {
     t.plan(1);
     await t.assert.rejects(
-      sharp(fixtures.inputTiffGeo).toBuffer(),
+      sharp(fixtures.inputTiffGeo, { loaders: ['tiff'] }).toBuffer(),
       /Tag 34737/
     );
   });
