@@ -370,6 +370,9 @@ sharp(input)
     console.log(info);
   });
 
+// @ts-expect-error heif requires options
+sharp().heif();
+
 sharp(input)
   .gif()
   .gif({})

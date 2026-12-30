@@ -827,7 +827,7 @@ declare namespace sharp {
          * @throws {Error} Invalid options
          * @returns A sharp instance that can be used to chain operations
          */
-        heif(options?: HeifOptions): Sharp;
+        heif(options: HeifOptions): Sharp;
 
         /**
          * Use these TIFF options for output image.
