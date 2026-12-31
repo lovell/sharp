@@ -46,6 +46,30 @@ suite('Alpha transparency', () => {
     await t.assert.doesNotReject(() => fixtures.assertSimilar(fixtures.expected('flatten-orange.jpg'), data));
   });
 
+  for (const space of ['srgb', 'rgb16', 'scrgb', 'lab']) {
+    test(`Flatten transparent and opaque pixels onto grey in ${space}`, async (t) => {
+      t.plan(1);
+      const input = Buffer.from([0, 0, 0, 0, 20, 100, 176, 255]);
+      const data = await sharp(input, { raw: { width: 2, height: 1, channels: 4 } })
+        .pipelineColourspace(space)
+        .flatten({ background: '#808080' })
+        .raw()
+        .toBuffer();
+      t.assert.deepStrictEqual([...data], [128, 128, 128, 20, 100, 176]);
+    });
+  }
+
+  test('Flatten half-transparent white onto black in linear scRGB', async (t) => {
+    t.plan(1);
+    const input = Buffer.from([255, 255, 255, 128]);
+    const data = await sharp(input, { raw: { width: 1, height: 1, channels: 4 } })
+      .pipelineColourspace('scrgb')
+      .flatten({ background: '#000000' })
+      .raw()
+      .toBuffer();
+    t.assert.deepStrictEqual([...data], [188, 188, 188]);
+  });
+
   test('Flatten 16-bit PNG with transparency to orange', async (t) => {
     t.plan(4);
     const output = fixtures.path('output.flatten-rgb16-orange.jpg');
